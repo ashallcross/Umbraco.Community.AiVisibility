@@ -37,7 +37,9 @@ internal sealed class MarkdownResponseWriter : IMarkdownResponseWriter
                 + "Callers must handle Error / empty-body cases upstream.");
         }
 
-        var markdown = result.Markdown!;
+        // JSON-LD (opt-in via AiVisibility:PreserveJsonLd) is kept off result.Markdown so the llms
+        // manifests never embed it; the per-page response appends it as a fenced json block.
+        var markdown = JsonLdBlock.Append(result.Markdown!, result.JsonLd);
         // Normalise the canonical path through a shared helper so the `.md`
         // controller and the Accept-negotiation middleware compute identical
         // ETag inputs for the same logical resource regardless of percent-
