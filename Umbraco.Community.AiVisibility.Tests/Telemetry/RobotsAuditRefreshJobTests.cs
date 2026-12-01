@@ -153,8 +153,39 @@ public class RobotsAuditRefreshJobTests
         await auditor.Received(1).RefreshAsync("sitea.example", "https", Arg.Any<CancellationToken>());
     }
 
+    [Test]
+    public async Task ExecuteAsync_ConfiguredHosts_ReplaceDomainDiscovery()
+    {
+        var (job, auditor, _) = BuildJob(refreshIntervalHours: 6,
+            domainNames: new[] { "https://sitea.example", "https://siteb.example" },
+            hosts: new[] { "www.public.example" });
+        auditor
+            .RefreshAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(new RobotsAuditResult(
+                "x", RobotsAuditOutcome.NoAiBlocks, Array.Empty<RobotsAuditFinding>(), DateTime.UtcNow)));
+
+        await job.ExecuteAsync();
+
+        await auditor.Received(1).RefreshAsync("www.public.example", "https", Arg.Any<CancellationToken>());
+        await auditor.DidNotReceive().RefreshAsync("sitea.example", Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await auditor.DidNotReceive().RefreshAsync("siteb.example", Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ExecuteAsync_ConfiguredHostsAllInvalid_AuditsNothing_NoFallbackToDomains()
+    {
+        var (job, auditor, _) = BuildJob(refreshIntervalHours: 6,
+            domainNames: new[] { "https://sitea.example" },
+            hosts: new[] { "ftp://files.example" });
+
+        await job.ExecuteAsync();
+
+        await auditor.DidNotReceive().RefreshAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
     private static (RobotsAuditRefreshJob Job, IRobotsAuditor Auditor, IServiceProvider Services)
-        BuildJob(int refreshIntervalHours, int? secondsOverride = null, IReadOnlyList<string>? domainNames = null)
+        BuildJob(int refreshIntervalHours, int? secondsOverride = null, IReadOnlyList<string>? domainNames = null,
+            IReadOnlyList<string>? hosts = null)
     {
         var settings = new AiVisibilitySettings
         {
@@ -162,6 +193,7 @@ public class RobotsAuditRefreshJobTests
             {
                 RefreshIntervalHours = refreshIntervalHours,
                 RefreshIntervalSecondsOverride = secondsOverride,
+                Hosts = hosts ?? Array.Empty<string>(),
             },
         };
         var monitor = Substitute.For<IOptionsMonitor<AiVisibilitySettings>>();

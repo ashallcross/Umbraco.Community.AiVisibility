@@ -1,6 +1,8 @@
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Umbraco.Community.AiVisibility.Configuration;
 using Umbraco.Cms.Core.HealthChecks;
 using Umbraco.Cms.Core.Services;
 
@@ -27,7 +29,9 @@ namespace Umbraco.Community.AiVisibility.Robots;
 /// <see cref="IDomainService.GetAll(bool)"/> for configured IDomain
 /// bindings; falls back to the request's host header (when an
 /// <see cref="IHttpContextAccessor"/> is ambient) so single-domain
-/// installs without IDomain bindings still get an audit.
+/// installs without IDomain bindings still get an audit. When
+/// <c>AiVisibility:RobotsAuditor:Hosts</c> is set, exactly those hosts are
+/// audited instead and neither discovery source is used.
 /// </para>
 /// </remarks>
 [HealthCheck(
@@ -49,17 +53,20 @@ public sealed class RobotsAuditHealthCheck : HealthCheck
     private readonly IRobotsAuditor _auditor;
     private readonly IDomainService _domainService;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IOptionsMonitor<AiVisibilitySettings> _settings;
     private readonly ILogger<RobotsAuditHealthCheck> _logger;
 
     public RobotsAuditHealthCheck(
         IRobotsAuditor auditor,
         IDomainService domainService,
         IHttpContextAccessor httpContextAccessor,
+        IOptionsMonitor<AiVisibilitySettings> settings,
         ILogger<RobotsAuditHealthCheck> logger)
     {
         _auditor = auditor;
         _domainService = domainService;
         _httpContextAccessor = httpContextAccessor;
+        _settings = settings;
         _logger = logger;
     }
 
@@ -310,6 +317,13 @@ public sealed class RobotsAuditHealthCheck : HealthCheck
 
     private IReadOnlyList<(string Host, string Scheme)> ResolveHostnames()
     {
+        // AiVisibility:RobotsAuditor:Hosts, when set, replaces discovery entirely — including the request-host
+        // fallback below, so a backoffice served from another host is not audited by accident.
+        if (RobotsAuditHostList.TryResolve(_settings.CurrentValue.RobotsAuditor.Hosts, _logger, out var pinned))
+        {
+            return pinned;
+        }
+
         var hosts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         try

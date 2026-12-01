@@ -2,6 +2,12 @@
 
 All notable changes to **Umbraco.Community.AiVisibility** are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (with a pre-1.0 caveat: v0.x minor versions may include breaking changes — call-outs below).
 
+## [Unreleased]
+
+### Added
+
+- **`AiVisibility:RobotsAuditor:Hosts`** lets you name the hosts the robots.txt audit checks instead of relying on discovery. Discovery (unchanged, still the default) audits every Umbraco domain binding and, in the Health Check view, the host of the current backoffice request, so a backoffice on a different host from the public site, or a site behind a CDN, could be audited at the wrong address. When `Hosts` is set (host names or `http(s)` URLs), exactly those hosts are audited by the Health Check view, the recurring refresh job and the startup audit. See [`docs/configuration.md`](docs/configuration.md).
+
 ## [v1.3.0] — 2026-11-12: Community fixes; v13 package end of support
 
 Minor release of the **v17 package only** (`Umbraco.Community.AiVisibility`). Four bug fixes and one new configuration key, all reported by adopters on Umbraco 17.7.x, plus a related exclusion fix for the manifests. Adopters who change no configuration see no change beyond the fixes. The public contracts — `/llms.txt`, `/llms-full.txt`, `*.md`, `Accept: text/markdown`, the `Link: rel="alternate"` header, `data-llms-*` attributes and `<link rel="alternate">` markup — are unchanged.

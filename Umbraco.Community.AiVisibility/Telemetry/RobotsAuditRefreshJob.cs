@@ -153,11 +153,14 @@ public sealed class RobotsAuditRefreshJob : IDistributedBackgroundJob
             // adopter overrides that don't implement RefreshAsync fall through to
             // the default-method delegation to AuditAsync (their cache semantics,
             // their problem).
-            var hostnames = ResolveHostnames(domainService, _logger);
+            // AiVisibility:RobotsAuditor:Hosts, when set, replaces IDomain discovery.
+            var hostnames = RobotsAuditHostList.TryResolve(auditorSettings.Hosts, _logger, out var pinned)
+                ? pinned
+                : ResolveHostnames(domainService, _logger);
             if (hostnames.Count == 0)
             {
                 _logger.LogTrace(
-                    "Robots audit refresh job: no hostnames to audit (no IDomain bindings).");
+                    "Robots audit refresh job: no hostnames to audit (no IDomain bindings or valid RobotsAuditor:Hosts).");
                 return;
             }
 
