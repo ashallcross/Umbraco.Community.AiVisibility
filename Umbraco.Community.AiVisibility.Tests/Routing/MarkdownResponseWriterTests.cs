@@ -62,6 +62,34 @@ public class MarkdownResponseWriterTests
     }
 
     [Test]
+    public async Task WriteAsync_Found_WithJsonLd_AppendsFencedJsonBlockAtTheEnd()
+    {
+        var body = new MemoryStream();
+        var (writer, ctx, _) = NewHarness(body: body);
+        var jsonLd = "{\"@context\":\"https://schema.org\",\"@type\":\"Organization\"}";
+
+        await writer.WriteAsync(BuildFound("# Home\n", jsonLd: jsonLd), "/home", "en-GB", contentSignal: null, ctx);
+
+        body.Position = 0;
+        var read = await new StreamReader(body, Encoding.UTF8).ReadToEndAsync();
+        Assert.That(read, Does.EndWith("# Home\n\n```json\n" + jsonLd + "\n```\n"));
+    }
+
+    [Test]
+    public async Task WriteAsync_Found_WithoutJsonLd_BodyUnchanged()
+    {
+        var body = new MemoryStream();
+        var (writer, ctx, _) = NewHarness(body: body);
+
+        await writer.WriteAsync(BuildFound("# Home\n"), "/home", "en-GB", contentSignal: null, ctx);
+
+        body.Position = 0;
+        var read = await new StreamReader(body, Encoding.UTF8).ReadToEndAsync();
+        Assert.That(read, Does.EndWith("# Home\n"));
+        Assert.That(read, Does.Not.Contain("```"));
+    }
+
+    [Test]
     public async Task WriteAsync_Found_ETag_QuotedStrong_16Char()
     {
         var (writer, ctx, _) = NewHarness();
@@ -459,11 +487,13 @@ public class MarkdownResponseWriterTests
     private static MarkdownExtractionResult BuildFound(
         string body,
         string? culture = "en-GB",
-        DateTime? updatedUtc = null)
+        DateTime? updatedUtc = null,
+        string? jsonLd = null)
         => MarkdownExtractionResult.Found(
             markdown: "---\ntitle: Home\nurl: https://example.test/home\nupdated: 2026-04-29T00:00:00Z\n---\n\n" + body,
             contentKey: HomeKey,
             culture: culture ?? string.Empty,
             updatedUtc: updatedUtc ?? HomeUpdated,
-            sourceUrl: "https://example.test/home");
+            sourceUrl: "https://example.test/home",
+            jsonLd: jsonLd);
 }

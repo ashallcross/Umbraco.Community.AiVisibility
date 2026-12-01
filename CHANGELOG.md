@@ -2,6 +2,12 @@
 
 All notable changes to **Umbraco.Community.AiVisibility** are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (with a pre-1.0 caveat: v0.x minor versions may include breaking changes — call-outs below).
 
+## [Unreleased]
+
+### Added
+
+- **Opt-in `AiVisibility:PreserveJsonLd`** keeps JSON-LD structured data in the per-page Markdown. When `true`, every `<script type="application/ld+json">` in the rendered page (including `<head>`) is appended to the `*.md` / `Accept: text/markdown` response as a single fenced `json` block at the end of the document, one script per line; scripts inside `data-llms-ignore` are skipped. Default `false` — nothing changes unless you turn it on, and `/llms.txt` and `/llms-full.txt` never include it. appsettings only. See [`docs/configuration.md`](docs/configuration.md).
+
 ## [v1.3.0] — 2026-11-12: Community fixes; v13 package end of support
 
 Minor release of the **v17 package only** (`Umbraco.Community.AiVisibility`). Four bug fixes and one new configuration key, all reported by adopters on Umbraco 17.7.x, plus a related exclusion fix for the manifests. Adopters who change no configuration see no change beyond the fixes. The public contracts — `/llms.txt`, `/llms-full.txt`, `*.md`, `Accept: text/markdown`, the `Link: rel="alternate"` header, `data-llms-*` attributes and `<link rel="alternate">` markup — are unchanged.

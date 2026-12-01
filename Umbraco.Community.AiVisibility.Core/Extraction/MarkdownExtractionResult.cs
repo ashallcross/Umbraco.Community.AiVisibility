@@ -26,6 +26,15 @@ public sealed record MarkdownExtractionResult
     public DateTime? UpdatedUtc { get; private init; }
     public string? SourceUrl { get; private init; }
 
+    /// <summary>
+    /// Raw JSON-LD collected from the rendered page when
+    /// <see cref="Configuration.AiVisibilitySettings.PreserveJsonLd"/> is enabled; scripts are joined
+    /// one per line. Kept separate from <see cref="Markdown"/> so manifests built from the body
+    /// (<c>/llms.txt</c>, <c>/llms-full.txt</c>) never contain it; the per-page response writer appends
+    /// it as a fenced <c>json</c> block. <c>null</c> when disabled or the page has none.
+    /// </summary>
+    public string? JsonLd { get; private init; }
+
     public Exception? Error { get; private init; }
 
     public static MarkdownExtractionResult Found(
@@ -33,7 +42,8 @@ public sealed record MarkdownExtractionResult
         Guid contentKey,
         string culture,
         DateTime updatedUtc,
-        string sourceUrl)
+        string sourceUrl,
+        string? jsonLd = null)
         => new(MarkdownExtractionStatus.Found)
         {
             Markdown = markdown,
@@ -41,6 +51,7 @@ public sealed record MarkdownExtractionResult
             Culture = culture,
             UpdatedUtc = updatedUtc,
             SourceUrl = sourceUrl,
+            JsonLd = jsonLd,
         };
 
     public static MarkdownExtractionResult Failed(

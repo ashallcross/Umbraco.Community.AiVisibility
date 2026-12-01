@@ -43,6 +43,23 @@ public sealed class AiVisibilitySettings
     public IReadOnlyList<string> MainContentSelectors { get; init; } = Array.Empty<string>();
 
     /// <summary>
+    /// When <c>true</c>, JSON-LD structured data (<c>&lt;script type="application/ld+json"&gt;</c>)
+    /// found anywhere in the rendered page, including <c>&lt;head&gt;</c>, is kept and appended to the
+    /// per-page Markdown (<c>*.md</c> and <c>Accept: text/markdown</c>) as a single fenced
+    /// <c>json</c> code block at the end of the document. Multiple scripts are placed in the same
+    /// block, one per line. Scripts inside a <c>data-llms-ignore</c> element are skipped.
+    /// <para>
+    /// Default: <c>false</c> — every <c>&lt;script&gt;</c> is stripped, as in previous releases.
+    /// </para>
+    /// <para>
+    /// The block is not part of <see cref="Extraction.MarkdownExtractionResult.Markdown"/>, so it is
+    /// never included in <c>/llms.txt</c> or <c>/llms-full.txt</c>. appsettings only — not editable in
+    /// the backoffice dashboard.
+    /// </para>
+    /// </summary>
+    public bool PreserveJsonLd { get; init; }
+
+    /// <summary>
     /// Cache TTL for per-page Markdown extraction results, in seconds. Default: 60s.
     /// <para>
     /// Trade-off: shorter TTL means publish-driven invalidation is the only freshness

@@ -103,6 +103,7 @@ ASP.NET Core's `__` (double-underscore) configuration-section separator means:
 | `AiVisibility:SettingsResolverCachePolicySeconds` | `int` | `300` | TTL for the resolver overlay cache (`aiv:settings:{culture}`). `0` disables. |
 | `AiVisibility:RobotsAuditOnStartup` | `bool` | `true` | When `true`, the robots audit fires once on host startup. The Backoffice Health Check view + `RobotsAuditRefreshJob` continue regardless. |
 | `AiVisibility:MainContentSelectors` | `string[]` | `[]` | Adopter CSS selectors consulted after the built-in `data-llms-content` → `<main>` → `<article>` chain, before the SmartReader fallback. |
+| `AiVisibility:PreserveJsonLd` | `bool` | `false` | When `true`, JSON-LD (`<script type="application/ld+json">`) found anywhere in the rendered page, including `<head>`, is appended to the per-page Markdown (`*.md` and `Accept: text/markdown`) as one fenced `json` block at the end of the document; multiple scripts share the block, one per line. Scripts inside a `data-llms-ignore` element are skipped. It is not added to `/llms.txt` or `/llms-full.txt`. appsettings only — not editable in the backoffice. Off by default, which strips every `<script>` as before. |
 
 ## `AiVisibility:RenderStrategy` — page rendering for hijacked content
 
