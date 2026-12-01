@@ -90,11 +90,14 @@ public sealed class StartupRobotsAuditRunner : IHostedService
         var auditor = scope.ServiceProvider.GetRequiredService<IRobotsAuditor>();
         var domainService = scope.ServiceProvider.GetRequiredService<IDomainService>();
 
-        var hostnames = ResolveHostnames(domainService, _logger);
+        // AiVisibility:RobotsAuditor:Hosts, when set, replaces IDomain discovery.
+        var hostnames = RobotsAuditHostList.TryResolve(_settings.CurrentValue.RobotsAuditor.Hosts, _logger, out var pinned)
+            ? pinned
+            : ResolveHostnames(domainService, _logger);
         if (hostnames.Count == 0)
         {
             _logger.LogTrace(
-                "Startup robots audit: no hostnames to audit (no IDomain bindings).");
+                "Startup robots audit: no hostnames to audit (no IDomain bindings or valid RobotsAuditor:Hosts).");
             return;
         }
 

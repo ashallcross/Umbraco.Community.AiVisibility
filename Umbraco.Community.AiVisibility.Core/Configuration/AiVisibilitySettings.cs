@@ -532,6 +532,24 @@ public sealed class RobotsAuditorSettings
     public int FetchTimeoutSeconds { get; init; } = 5;
 
     /// <summary>
+    /// Explicit hosts to audit, instead of discovering them. Each entry is a host name
+    /// (<c>www.example.com</c>, audited over <c>https</c>) or an absolute <c>http(s)</c> URL
+    /// (<c>https://www.example.com</c>); only the host and scheme are used. Default: empty.
+    /// <para>
+    /// Empty (default) keeps the discovery behaviour: every Umbraco domain binding, plus — in the Health Check
+    /// view only — the host of the current backoffice request. When at least one entry is set, exactly these
+    /// hosts are audited by the Health Check view, the recurring refresh job and the startup audit; domain
+    /// bindings and the request host are ignored. Useful when the backoffice is served from a different host
+    /// than the public site, or the site sits behind a CDN or proxy. Invalid entries are logged and skipped;
+    /// if every entry is invalid nothing is audited (discovery is not used as a fallback).
+    /// </para>
+    /// <para>
+    /// Loopback, link-local and private-range hosts are still refused by the auditor.
+    /// </para>
+    /// </summary>
+    public IReadOnlyList<string> Hosts { get; init; } = Array.Empty<string>();
+
+    /// <summary>
     /// Dev/test-only escape hatch. When set, the auditor composes the
     /// <c>/robots.txt</c> URI with the supplied port instead of the
     /// scheme default (443 for HTTPS, 80 for HTTP). Useful when running

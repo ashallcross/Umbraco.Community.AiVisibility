@@ -1,5 +1,12 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using Umbraco.Community.AiVisibility.Configuration;
 using Umbraco.Community.AiVisibility.Robots;
 using Umbraco.Cms.Core.HealthChecks;
+using Umbraco.Cms.Core.Models;
+using Umbraco.Cms.Core.Services;
 
 namespace Umbraco.Community.AiVisibility.Tests.Robots;
 
@@ -300,5 +307,76 @@ public class RobotsAuditHealthCheckTests
         Assert.That(statuses, Has.Count.EqualTo(2),
             "categories grouped — one HealthCheckStatus per category");
         Assert.That(statuses.All(s => s.ResultType == StatusResultType.Warning), Is.True);
+    }
+
+    [Test]
+    public async Task GetStatusAsync_ConfiguredHosts_AuditOnlyThoseHosts_NotDomainsOrRequestHost()
+    {
+        var (check, auditor) = BuildCheck(
+            hosts: new[] { "https://www.public.example" },
+            domainNames: new[] { "https://sitea.example" },
+            requestHost: "backoffice.internal.example");
+
+        await check.GetStatusAsync();
+
+        await auditor.Received(1).RefreshAsync("www.public.example", "https", Arg.Any<CancellationToken>());
+        await auditor.DidNotReceive().RefreshAsync("sitea.example", Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await auditor.DidNotReceive().RefreshAsync("backoffice.internal.example", Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task GetStatusAsync_NoConfiguredHosts_StillDiscoversDomainsAndRequestHost()
+    {
+        var (check, auditor) = BuildCheck(
+            hosts: Array.Empty<string>(),
+            domainNames: new[] { "https://sitea.example" },
+            requestHost: "backoffice.internal.example");
+
+        await check.GetStatusAsync();
+
+        await auditor.Received(1).RefreshAsync("sitea.example", "https", Arg.Any<CancellationToken>());
+        await auditor.Received(1).RefreshAsync("backoffice.internal.example", "https", Arg.Any<CancellationToken>());
+    }
+
+    private static (RobotsAuditHealthCheck Check, IRobotsAuditor Auditor) BuildCheck(
+        string[] hosts, string[] domainNames, string requestHost)
+    {
+        var auditor = Substitute.For<IRobotsAuditor>();
+        auditor
+            .RefreshAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(new RobotsAuditResult(
+                Hostname: call.ArgAt<string>(0),
+                Outcome: RobotsAuditOutcome.NoAiBlocks,
+                Findings: Array.Empty<RobotsAuditFinding>(),
+                CapturedAtUtc: DateTime.UtcNow)));
+
+        var domains = domainNames
+            .Select(name =>
+            {
+                var d = Substitute.For<IDomain>();
+                d.DomainName.Returns(name);
+                return d;
+            })
+            .ToArray();
+        var domainService = Substitute.For<IDomainService>();
+#pragma warning disable CS0618
+        domainService.GetAll(Arg.Any<bool>()).Returns(domains);
+#pragma warning restore CS0618
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Scheme = "https";
+        httpContext.Request.Host = new HostString(requestHost);
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(httpContext);
+
+        var monitor = Substitute.For<IOptionsMonitor<AiVisibilitySettings>>();
+        monitor.CurrentValue.Returns(new AiVisibilitySettings
+        {
+            RobotsAuditor = new RobotsAuditorSettings { Hosts = hosts },
+        });
+
+        var check = new RobotsAuditHealthCheck(
+            auditor, domainService, accessor, monitor, NullLogger<RobotsAuditHealthCheck>.Instance);
+        return (check, auditor);
     }
 }
