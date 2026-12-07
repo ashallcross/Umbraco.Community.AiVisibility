@@ -1,9 +1,11 @@
 using Umbraco.Community.AiVisibility.Persistence.Migrations;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Migrations;
 
@@ -17,23 +19,27 @@ public class CreateAiVisibilitySettingsDoctypeTests
     private IShortStringHelper _shortStringHelper = null!;
     private IMigrationContext _context = null!;
     private IConfiguration _configuration = null!;
+    private ILogger<CreateAiVisibilitySettingsDoctype> _logger = null!;
+    private List<IContentType> _created = null!;
+    private ContentTypeOperationStatus _createStatus;
 
     [SetUp]
     public void Setup()
     {
         _contentTypeService = Substitute.For<IContentTypeService>();
+        _created = new List<IContentType>();
+        _createStatus = ContentTypeOperationStatus.Success;
         _dataTypeService = Substitute.For<IDataTypeService>();
         _shortStringHelper = Substitute.For<IShortStringHelper>();
+        _logger = Substitute.For<ILogger<CreateAiVisibilitySettingsDoctype>>();
         _context = Substitute.For<IMigrationContext>();
         _configuration = BuildConfiguration(skipSettingsDoctype: null);
 
         // Built-in data type stubs — return non-null IDataType for each.
-        // Configure each int-overload call individually; Arg.Any<int>() routes
-        // NSubstitute to the wrong overload-matcher in 17.3.2.
         var stubDt = StubDataType();
-        _dataTypeService.GetDataType(global::Umbraco.Cms.Core.Constants.DataTypes.Textbox).Returns(stubDt);
-        _dataTypeService.GetDataType(global::Umbraco.Cms.Core.Constants.DataTypes.Textarea).Returns(stubDt);
-        _dataTypeService.GetDataType(global::Umbraco.Cms.Core.Constants.DataTypes.Boolean).Returns(stubDt);
+        _dataTypeService.GetAsync(global::Umbraco.Cms.Core.Constants.DataTypes.Guids.TextstringGuid).Returns(stubDt);
+        _dataTypeService.GetAsync(global::Umbraco.Cms.Core.Constants.DataTypes.Guids.TextareaGuid).Returns(stubDt);
+        _dataTypeService.GetAsync(global::Umbraco.Cms.Core.Constants.DataTypes.Guids.CheckboxGuid).Returns(stubDt);
     }
 
     [Test]
@@ -49,12 +55,7 @@ public class CreateAiVisibilitySettingsDoctypeTests
         var migration = MakeMigration();
         await migration.RunAsync();
 
-        _contentTypeService.Received().Save(
-            Arg.Is<IContentType>(c => c.Name == "AI Visibility Exclusion (composition)"),
-            Arg.Any<int>());
-        _contentTypeService.Received().Save(
-            Arg.Is<IContentType>(c => c.Name == "AI Visibility Settings"),
-            Arg.Any<int>());
+        Assert.That(_created.Select(c => c.Name), Is.EqualTo(new[] { "AI Visibility Exclusion (composition)", "AI Visibility Settings" }));
     }
 
     [Test]
@@ -72,7 +73,7 @@ public class CreateAiVisibilitySettingsDoctypeTests
         var migration = MakeMigration();
         await migration.RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_created, Is.Empty);
     }
 
     [Test]
@@ -90,7 +91,7 @@ public class CreateAiVisibilitySettingsDoctypeTests
         await migration.RunAsync();
 
         _contentTypeService.DidNotReceive().Get(Arg.Any<string>());
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_created, Is.Empty);
         Assert.That(_dataTypeService.ReceivedCalls(), Is.Empty,
             "skip flag must short-circuit before any data type lookup");
         Assert.That(_contentTypeService.ReceivedCalls(), Is.Empty,
@@ -107,12 +108,7 @@ public class CreateAiVisibilitySettingsDoctypeTests
         var migration = MakeMigration();
         await migration.RunAsync();
 
-        _contentTypeService.Received().Save(
-            Arg.Is<IContentType>(c => c.Name == "AI Visibility Exclusion (composition)"),
-            Arg.Any<int>());
-        _contentTypeService.Received().Save(
-            Arg.Is<IContentType>(c => c.Name == "AI Visibility Settings"),
-            Arg.Any<int>());
+        Assert.That(_created.Select(c => c.Name), Is.EqualTo(new[] { "AI Visibility Exclusion (composition)", "AI Visibility Settings" }));
     }
 
     [Test]
@@ -123,23 +119,40 @@ public class CreateAiVisibilitySettingsDoctypeTests
         // short-string helper is needed so aliases survive.
         _shortStringHelper = new DefaultShortStringHelper(new DefaultShortStringHelperConfig());
         _contentTypeService.Get(Arg.Any<string>()).Returns((IContentType?)null);
-        IContentType? savedComposition = null;
-#pragma warning disable CS0618 // the step under test calls the obsolete Save
-        _contentTypeService.Save(
-            Arg.Do<IContentType>(c =>
-            {
-                if (c.Alias == CreateAiVisibilitySettingsDoctype.CompositionAlias)
-                {
-                    savedComposition = c;
-                }
-            }),
-            Arg.Any<int>());
-#pragma warning restore CS0618
 
         await MakeMigration().RunAsync();
 
-        Assert.That(savedComposition, Is.Not.Null);
-        Assert.That(MoveExclusionGroupIntoTab_1_3.GetShapeMismatch(savedComposition!), Is.Null);
+        var composition = _created.Single(c => c.Alias == CreateAiVisibilitySettingsDoctype.CompositionAlias);
+        Assert.That(MoveExclusionGroupIntoTab_1_3.GetShapeMismatch(composition), Is.Null);
+    }
+
+    [Test]
+    public async Task MigrateAsync_SaveCancelled_WarnsAndContinues()
+    {
+        _contentTypeService.Get(Arg.Any<string>()).Returns((IContentType?)null);
+        _createStatus = ContentTypeOperationStatus.CancelledByNotification;
+
+        await MakeMigration().RunAsync();
+
+        Assert.That(_created, Has.Count.EqualTo(2), "a cancelled composition does not stop the settings doctype");
+        Assert.That(
+            _logger.ReceivedCalls().Where(c => c.GetMethodInfo().Name == nameof(ILogger.Log)).Select(c => c.GetArguments()[0]),
+            Is.EqualTo(new object[] { LogLevel.Warning, LogLevel.Warning }),
+            "one warning per cancelled save and no \"created\" message");
+    }
+
+    [Test]
+    public void MigrateAsync_SaveFailsForOtherReason_ThrowsNamingAliasAndStatus()
+    {
+        // A real short-string helper so the alias survives.
+        _shortStringHelper = new DefaultShortStringHelper(new DefaultShortStringHelperConfig());
+        _contentTypeService.Get(Arg.Any<string>()).Returns((IContentType?)null);
+        _createStatus = ContentTypeOperationStatus.DuplicateAlias;
+
+        var ex = Assert.ThrowsAsync<InvalidOperationException>(async () => await MakeMigration().RunAsync());
+
+        Assert.That(ex!.Message, Does.Contain(CreateAiVisibilitySettingsDoctype.CompositionAlias)
+            .And.Contain(nameof(ContentTypeOperationStatus.DuplicateAlias)));
     }
 
     [Test]
@@ -176,7 +189,16 @@ public class CreateAiVisibilitySettingsDoctypeTests
             _dataTypeService,
             _shortStringHelper,
             _configuration,
-            NullLogger<CreateAiVisibilitySettingsDoctype>.Instance);
+            _logger)
+        {
+            CreateContentType = (contentType, _) =>
+            {
+                _created.Add(contentType);
+                return Task.FromResult(_createStatus == ContentTypeOperationStatus.Success
+                    ? Attempt.Succeed(_createStatus)
+                    : Attempt.Fail(_createStatus));
+            },
+        };
 
     private static IDataType StubDataType()
     {

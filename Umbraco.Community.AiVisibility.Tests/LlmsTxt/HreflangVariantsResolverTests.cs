@@ -49,7 +49,7 @@ public class HreflangVariantsResolverTests
         // Build the array OUTSIDE the .Returns(...) call so NSubstitute's
         // last-call tracking isn't disturbed by intermediate substitute calls
         // (Substitute.For<IDomain>() inside StubDomain).
-        _domainService.GetAll(includeWildcards: true).Returns(domains);
+        _domainService.GetAllAsync(includeWildcards: true).Returns(Task.FromResult<IEnumerable<global::Umbraco.Cms.Core.Models.IDomain>>(domains));
     }
 
     [Test]

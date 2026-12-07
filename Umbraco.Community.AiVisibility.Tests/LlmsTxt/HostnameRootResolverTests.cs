@@ -14,7 +14,7 @@ namespace Umbraco.Community.AiVisibility.Tests.LlmsTxt;
 public class HostnameRootResolverTests
 {
     private IDomainService _domainService = null!;
-    private ILocalizationService _localizationService = null!;
+    private ILanguageService _languageService = null!;
     private IDocumentNavigationQueryService _navigation = null!;
     private IUmbracoContext _umbracoContext = null!;
     private IPublishedContentCache _publishedSnapshot = null!;
@@ -23,14 +23,14 @@ public class HostnameRootResolverTests
     public void Setup()
     {
         _domainService = Substitute.For<IDomainService>();
-        _localizationService = Substitute.For<ILocalizationService>();
+        _languageService = Substitute.For<ILanguageService>();
         _navigation = Substitute.For<IDocumentNavigationQueryService>();
         _umbracoContext = Substitute.For<IUmbracoContext>();
         _publishedSnapshot = Substitute.For<IPublishedContentCache>();
         _umbracoContext.Content.Returns(_publishedSnapshot);
 
-        _localizationService.GetDefaultLanguageIsoCode().Returns("en-US");
-        _domainService.GetAll(includeWildcards: true).Returns(Array.Empty<global::Umbraco.Cms.Core.Models.IDomain>());
+        _languageService.GetDefaultIsoCodeAsync().Returns("en-US");
+        _domainService.GetAllAsync(includeWildcards: true).Returns(Task.FromResult<IEnumerable<global::Umbraco.Cms.Core.Models.IDomain>>(Array.Empty<global::Umbraco.Cms.Core.Models.IDomain>()));
         _navigation.TryGetRootKeys(out Arg.Any<IEnumerable<Guid>>()!).Returns(call =>
         {
             call[0] = Array.Empty<Guid>();
@@ -45,7 +45,7 @@ public class HostnameRootResolverTests
     }
 
     private HostnameRootResolver MakeResolver()
-        => new(_domainService, _localizationService, _navigation,
+        => new(_domainService, _languageService, _navigation,
             NullLogger<HostnameRootResolver>.Instance);
 
     [Test]
@@ -143,7 +143,7 @@ public class HostnameRootResolverTests
         Assert.Multiple(() =>
         {
             Assert.That(result.Root, Is.SameAs(fallback));
-            Assert.That(result.Culture, Is.EqualTo("en-us"), "default culture from ILocalizationService");
+            Assert.That(result.Culture, Is.EqualTo("en-us"), "default culture from ILanguageService");
         });
     }
 
@@ -236,7 +236,7 @@ public class HostnameRootResolverTests
 
     private void SetupDomains(params IDomain[] domains)
     {
-        _domainService.GetAll(includeWildcards: true).Returns(domains);
+        _domainService.GetAllAsync(includeWildcards: true).Returns(Task.FromResult<IEnumerable<global::Umbraco.Cms.Core.Models.IDomain>>(domains));
     }
 
     private static IDomain Domain(string domainName, int rootContentId, string languageIsoCode, bool isWildcard = false)

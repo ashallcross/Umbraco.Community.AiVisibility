@@ -23,12 +23,12 @@ public interface IHostnameRootResolver
 
 /// <summary>
 /// Resolves a request's hostname to an Umbraco root content node + culture by
-/// walking <c>IDomainService.GetAll(includeWildcards: true)</c> and matching
+/// walking every <c>IDomain</c> from <c>IDomainService</c> (wildcards included) and matching
 /// <c>IDomain.DomainName</c> against the request host (case-insensitive,
 /// port-stripped, wildcard-aware).
 /// <para>
 /// Architecture anchor: <c>architecture.md</c> § Multi-Site &amp; Multi-Language
-/// (lines 383–388) — <c>IDomainService.GetAll(true)</c> is the only resolution
+/// (lines 383–388) — <c>IDomainService</c> is the only resolution
 /// mechanism for <c>/llms.txt</c> and <c>/llms-full.txt</c>. No
 /// <c>appsettings</c>-based site mapping per AR10.
 /// </para>
@@ -38,8 +38,9 @@ public sealed class HostnameRootResolver : IHostnameRootResolver
     private const string WildcardPrefix = "*.";
 
     private readonly IDomainService _domainService;
-    private readonly ILocalizationService _localizationService;
 #if NET10_0
+    private readonly ILanguageService _languageService;
+
     // === v13/net8 multi-target shim (Story 9.1, Epic 9) ===
     // v17 discovers root content via IDocumentNavigationQueryService;
     // IPublishedContentCache.GetAtRoot() is [Obsolete] and off-interface on v17.
@@ -48,21 +49,27 @@ public sealed class HostnameRootResolver : IHostnameRootResolver
     // target is retired, DELETE every "#if NET10_0 / #else / #endif" block in
     // this file and keep only the v17 path.
     private readonly IDocumentNavigationQueryService _navigation;
+#else
+    private readonly ILocalizationService _localizationService;
 #endif
     private readonly ILogger<HostnameRootResolver> _logger;
 
     public HostnameRootResolver(
         IDomainService domainService,
-        ILocalizationService localizationService,
 #if NET10_0
+        ILanguageService languageService,
         IDocumentNavigationQueryService navigation,
+#else
+        ILocalizationService localizationService,
 #endif
         ILogger<HostnameRootResolver> logger)
     {
         _domainService = domainService;
-        _localizationService = localizationService;
 #if NET10_0
+        _languageService = languageService;
         _navigation = navigation;
+#else
+        _localizationService = localizationService;
 #endif
         _logger = logger;
     }
@@ -81,7 +88,12 @@ public sealed class HostnameRootResolver : IHostnameRootResolver
         }
 
         var normalisedHost = AiVisibilityCacheKeys.NormaliseHost(requestHost);
+#if NET10_0
+        // GetAllAsync completes synchronously, so blocking here is safe.
+        var domains = _domainService.GetAllAsync(includeWildcards: true).GetAwaiter().GetResult().ToList();
+#else
         var domains = _domainService.GetAll(includeWildcards: true).ToList();
+#endif
 
         foreach (var domain in domains)
         {
@@ -158,7 +170,7 @@ public sealed class HostnameRootResolver : IHostnameRootResolver
         _logger.LogWarning(
             "No IDomain match for {Host}; falling back to default culture's root {RootName} ({Culture})",
             normalisedHost,
-            fallbackRoot.Name,
+            PublishedCompat.Name(fallbackRoot),
             defaultCulture);
         return HostnameRootResolution.Found(fallbackRoot, defaultCulture);
     }
@@ -216,7 +228,11 @@ public sealed class HostnameRootResolver : IHostnameRootResolver
     {
         try
         {
+#if NET10_0
+            var iso = _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+#else
             var iso = _localizationService.GetDefaultLanguageIsoCode();
+#endif
             return NormaliseCulture(iso) ?? "en-us";
         }
         catch

@@ -22,8 +22,7 @@ public class ReleaseGuardTests
     /// Allow-list of <c>Ping</c> actions intentionally shipped by the package.
     /// Currently empty — the spike controller's <c>Ping</c> was the only one,
     /// and Story 6.0a deletes it. Future stories adding a legitimate <c>Ping</c>
-    /// MUST update this allow-list AND the matching production allow-list in
-    /// <c>BackofficeApiComposer.CustomOperationHandler.AllowedControllers</c>.
+    /// MUST update this allow-list.
     /// </summary>
     private static readonly (Type ControllerType, string ActionName)[] AllowedPingActions = Array.Empty<(Type, string)>();
 

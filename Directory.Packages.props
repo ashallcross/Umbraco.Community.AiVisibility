@@ -3,6 +3,18 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Allow floating versions so the package can align with the host Umbraco project's package versions -->
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+    <!-- Umbraco major the net10 Tests and TestSite projects run on: 17 (default) or 18.
+         Switch with -p:UmbracoTestVersion=18. The ship package and Core always
+         compile against the 17.3.2 floor. -->
+    <UmbracoTestVersion Condition="'$(UmbracoTestVersion)' == ''">17</UmbracoTestVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(UmbracoTestVersion)' == '17'">
+    <UmbracoTestCmsVersion>17.8.2</UmbracoTestCmsVersion>
+    <UmbracoTestCleanVersion>7.0.5</UmbracoTestCleanVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(UmbracoTestVersion)' == '18'">
+    <UmbracoTestCmsVersion>18.3.2</UmbracoTestCmsVersion>
+    <UmbracoTestCleanVersion>8.0.2</UmbracoTestCleanVersion>
   </PropertyGroup>
   <!-- Umbraco package versions are TFM-conditional so the shared Core source and
        the two package/test-site lines restore against their matching Umbraco major.
@@ -27,29 +39,31 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <!-- v17 ship package + Core compile against the 17.3.2 floor and publish the
-         range [17.3.2, 18.0.0): restore picks the lowest version, so the packed
-         assemblies reference Umbraco 17.3.2.0 and install on any 17.x site. The
-         < 18.0.0 cap is deliberate: v18 removed APIs the package uses. The
-         17.3.2 graph raises transitive NU1902/NU1903 advisories in this repo's
-         build; they are suppressed per advisory in AiVisibility.AuditSuppressions.props
+         range [17.3.2, 19.0.0): restore picks the lowest version, so the packed
+         assemblies reference Umbraco 17.3.2.0 and install on any 17.x or 18.x
+         site. Both majors target net10.0, so one assembly serves both and may
+         only call members that exist on both. The 17.3.2 graph raises transitive
+         NU1902/NU1903 advisories in this repo's build; they are suppressed per
+         advisory in AiVisibility.AuditSuppressions.props
          (the host site's own Umbraco version decides what adopters resolve).
          The ship, Core and Core.Tests projects restore 17.3.2; Tests and the
-         TestSite restore 17.8.2 through the Umbraco.Cms rows below. -->
-    <PackageVersion Include="Umbraco.Cms.Core" Version="[17.3.2, 18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.Infrastructure" Version="[17.3.2, 18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[17.3.2, 18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="[17.3.2, 18.0.0)" />
-    <!-- v17 TestSite host (net10) + v17 integration-test harness (net10) -->
-    <PackageVersion Include="Umbraco.Cms" Version="17.8.2" />
-    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="17.8.2" />
+         TestSite restore the UmbracoTestVersion choice through the Umbraco.Cms
+         rows below. -->
+    <PackageVersion Include="Umbraco.Cms.Core" Version="[17.3.2, 19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Infrastructure" Version="[17.3.2, 19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[17.3.2, 19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="[17.3.2, 19.0.0)" />
+    <!-- v17/v18 TestSite host (net10) + integration-test harness (net10) -->
+    <PackageVersion Include="Umbraco.Cms" Version="$(UmbracoTestCmsVersion)" />
+    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="$(UmbracoTestCmsVersion)" />
     <!-- TestSite theme (Cogworks Clean Starter): meta-package "Clean" drives the
          demo-content package migration and install hooks; "Clean.Core" is the
          components library it depends on. Pinned in lockstep — both required.
-         v17 line = 7.0.5; v13 line = 4.2.2 (net8 group above). -->
-    <PackageVersion Include="Clean" Version="7.0.5" />
-    <PackageVersion Include="Clean.Core" Version="7.0.5" />
+         v17 line = 7.0.5; v18 line = 8.0.2; v13 line = 4.2.2 (net8 group above). -->
+    <PackageVersion Include="Clean" Version="$(UmbracoTestCleanVersion)" />
+    <PackageVersion Include="Clean.Core" Version="$(UmbracoTestCleanVersion)" />
     <!-- Umbraco integration-test harness; pinned to the runtime version to avoid silent test-vs-runtime drift -->
-    <PackageVersion Include="Umbraco.Cms.Tests.Integration" Version="17.8.2" />
+    <PackageVersion Include="Umbraco.Cms.Tests.Integration" Version="$(UmbracoTestCmsVersion)" />
     <!-- `WebApplicationFactory<Program>` against the TestSite.
          Used by the launch-smoke tests to bypass `UmbracoTestServerTestBase`'s
          content-seeding gap. -->
@@ -64,8 +78,8 @@
     <!-- Umbraco APIs (v17 ship package only — Api.* does not exist for v13; only
          net10 projects reference these, so an unconditional row is safe).
          Same published range as the net10 rows above. -->
-    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[17.3.2, 18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[17.3.2, 18.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[17.3.2, 19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[17.3.2, 19.0.0)" />
     <!-- Globalization (TestSite) -->
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="72.1.0.3" />
     <!-- Test infrastructure (TFM-agnostic) -->

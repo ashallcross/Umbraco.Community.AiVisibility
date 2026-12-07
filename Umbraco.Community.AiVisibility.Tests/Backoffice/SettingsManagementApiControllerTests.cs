@@ -707,7 +707,7 @@ public class SettingsManagementApiControllerTests
         var apiName = typeof(global::Umbraco.Cms.Api.Common.Attributes.MapToApiAttribute)
             .GetProperty("ApiName")?.GetValue(attr) as string;
         Assert.That(apiName, Is.EqualTo(global::Umbraco.Community.AiVisibility.Constants.ApiName),
-            "MapToApi must point at Constants.ApiName so the action lands in the existing Swagger doc");
+            "MapToApi must point at Constants.ApiName");
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -901,7 +901,7 @@ public class SettingsManagementApiControllerTests
         {
             var content = Substitute.For<IContent>();
             content.Key.Returns(SettingsNodeKey);
-            ContentService.GetById(SettingsNodeKey).Returns(content);
+            ((IContentServiceBase<IContent>)ContentService).GetById(SettingsNodeKey).Returns(content);
             return content;
         }
     }

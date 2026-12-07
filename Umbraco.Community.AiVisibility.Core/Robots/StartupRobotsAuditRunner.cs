@@ -142,9 +142,12 @@ public sealed class StartupRobotsAuditRunner : IHostedService
 
         try
         {
-#pragma warning disable CS0618
+#if NET10_0
+            // GetAllAsync completes synchronously, so blocking here is safe.
+            foreach (var domain in domainService.GetAllAsync(includeWildcards: true).GetAwaiter().GetResult())
+#else
             foreach (var domain in domainService.GetAll(includeWildcards: true))
-#pragma warning restore CS0618
+#endif
             {
                 if (string.IsNullOrWhiteSpace(domain.DomainName))
                 {

@@ -93,9 +93,9 @@ internal sealed class DefaultMarkdownContentExtractor : IMarkdownContentExtracto
         var resolvedCulture = renderResult.ResolvedCulture ?? culture;
         var sourceUrl = ResolveAbsoluteContentUrl(content, absoluteUri, resolvedCulture) ?? absoluteUri.ToString();
         var metadata = new ContentMetadata(
-            Title: content.Name ?? string.Empty,
+            Title: PublishedCompat.Name(content) ?? string.Empty,
             AbsoluteUrl: sourceUrl,
-            UpdatedUtc: ToUtc(content.UpdateDate),
+            UpdatedUtc: ToUtc(PublishedCompat.UpdateDate(content)),
             ContentKey: content.Key,
             Culture: resolvedCulture ?? string.Empty);
 

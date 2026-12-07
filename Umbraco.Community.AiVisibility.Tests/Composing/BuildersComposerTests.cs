@@ -191,9 +191,7 @@ public class BuildersComposerTests
         // Stubs for HostnameRootResolver's ctor as well — it's registered as
         // Singleton by the composer so ValidateOnBuild walks its graph too.
         services.AddSingleton(_ => Substitute.For<global::Umbraco.Cms.Core.Services.IDomainService>());
-#pragma warning disable CS0618 // ILocalizationService is obsolete — pinned by architecture line 81 for now (project-context.md)
-        services.AddSingleton(_ => Substitute.For<global::Umbraco.Cms.Core.Services.ILocalizationService>());
-#pragma warning restore CS0618
+        services.AddSingleton(_ => Substitute.For<global::Umbraco.Cms.Core.Services.ILanguageService>());
         services.AddSingleton(_ => Substitute.For<global::Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService>());
         services.AddLogging();
 
@@ -240,9 +238,7 @@ public class BuildersComposerTests
         services.AddTransient<IPublishedValueFallback>(_ => Substitute.For<IPublishedValueFallback>());
         services.AddTransient<IMarkdownContentExtractor>(_ => Substitute.For<IMarkdownContentExtractor>());
         services.AddSingleton(_ => Substitute.For<global::Umbraco.Cms.Core.Services.IDomainService>());
-#pragma warning disable CS0618
-        services.AddSingleton(_ => Substitute.For<global::Umbraco.Cms.Core.Services.ILocalizationService>());
-#pragma warning restore CS0618
+        services.AddSingleton(_ => Substitute.For<global::Umbraco.Cms.Core.Services.ILanguageService>());
         services.AddSingleton(_ => Substitute.For<global::Umbraco.Cms.Core.Services.Navigation.IDocumentNavigationQueryService>());
         services.AddLogging();
 

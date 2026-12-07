@@ -214,9 +214,7 @@ public class RobotsAuditRefreshJobTests
                 return d;
             })
             .ToArray();
-#pragma warning disable CS0618
-        domainService.GetAll(Arg.Any<bool>()).Returns(domains);
-#pragma warning restore CS0618
+        domainService.GetAllAsync(Arg.Any<bool>()).Returns(Task.FromResult<IEnumerable<global::Umbraco.Cms.Core.Models.IDomain>>(domains));
 
         var services = new ServiceCollection();
         services.AddSingleton(domainService);

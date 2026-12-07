@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Migrations;
 using Umbraco.Community.AiVisibility.Configuration;
@@ -47,7 +48,11 @@ public sealed class CreateAiVisibilitySettingsDoctype : AsyncMigrationBase
         _shortStringHelper = shortStringHelper;
         _configuration = configuration;
         _logger = logger;
+        CreateContentType = (contentType, userKey) => _contentTypeService.CreateAsync(contentType, userKey);
     }
+
+    /// <summary>Replaceable in tests: CreateAsync is a default interface method on Umbraco 17, which cannot be mocked.</summary>
+    internal Func<IContentType, Guid, Task<Attempt<ContentTypeOperationStatus>>> CreateContentType { get; init; }
 
     protected override async Task MigrateAsync()
     {
@@ -63,16 +68,15 @@ public sealed class CreateAiVisibilitySettingsDoctype : AsyncMigrationBase
             return;
         }
 
-        var textbox = _dataTypeService.GetDataType(global::Umbraco.Cms.Core.Constants.DataTypes.Textbox)
+        var textbox = await _dataTypeService.GetAsync(global::Umbraco.Cms.Core.Constants.DataTypes.Guids.TextstringGuid)
             ?? throw new InvalidOperationException("Built-in Textbox data type not found");
-        var textarea = _dataTypeService.GetDataType(global::Umbraco.Cms.Core.Constants.DataTypes.Textarea)
+        var textarea = await _dataTypeService.GetAsync(global::Umbraco.Cms.Core.Constants.DataTypes.Guids.TextareaGuid)
             ?? throw new InvalidOperationException("Built-in Textarea data type not found");
-        var trueFalse = _dataTypeService.GetDataType(global::Umbraco.Cms.Core.Constants.DataTypes.Boolean)
+        var trueFalse = await _dataTypeService.GetAsync(global::Umbraco.Cms.Core.Constants.DataTypes.Guids.CheckboxGuid)
             ?? throw new InvalidOperationException("Built-in Boolean data type not found");
 
-        EnsureComposition(trueFalse);
-        EnsureSettingsDoctype(textbox, textarea);
-        await Task.CompletedTask;
+        await EnsureCompositionAsync(trueFalse);
+        await EnsureSettingsDoctypeAsync(textbox, textarea);
     }
 
     internal static bool ShouldSkipSettingsDoctype(IConfiguration configuration)
@@ -81,7 +85,7 @@ public sealed class CreateAiVisibilitySettingsDoctype : AsyncMigrationBase
             .GetSection("Migrations")
             .GetValue<bool>(nameof(MigrationsSettings.SkipSettingsDoctype));
 
-    private void EnsureComposition(IDataType trueFalse)
+    private async Task EnsureCompositionAsync(IDataType trueFalse)
     {
         var existing = _contentTypeService.Get(CompositionAlias);
         if (existing is not null)
@@ -127,11 +131,13 @@ public sealed class CreateAiVisibilitySettingsDoctype : AsyncMigrationBase
             SortOrder = 10,
         }, "llmsTxt", "LLM exports");
 
-        _contentTypeService.Save(composition);
-        _logger.LogInformation("Composition {Alias} created", CompositionAlias);
+        if (await ContentTypeSaver.SaveAsync(CreateContentType, composition, _logger))
+        {
+            _logger.LogInformation("Composition {Alias} created", CompositionAlias);
+        }
     }
 
-    private void EnsureSettingsDoctype(IDataType textbox, IDataType textarea)
+    private async Task EnsureSettingsDoctypeAsync(IDataType textbox, IDataType textarea)
     {
         var existing = _contentTypeService.Get(SettingsDoctypeAlias);
         if (existing is not null)
@@ -194,7 +200,9 @@ public sealed class CreateAiVisibilitySettingsDoctype : AsyncMigrationBase
             SortOrder = 30,
         }, "exclusion", "Exclusion");
 
-        _contentTypeService.Save(settings);
-        _logger.LogInformation("Doctype {Alias} created", SettingsDoctypeAlias);
+        if (await ContentTypeSaver.SaveAsync(CreateContentType, settings, _logger))
+        {
+            _logger.LogInformation("Doctype {Alias} created", SettingsDoctypeAlias);
+        }
     }
 }
