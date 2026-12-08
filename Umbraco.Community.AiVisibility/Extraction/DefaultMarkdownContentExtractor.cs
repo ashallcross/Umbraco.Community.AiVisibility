@@ -182,6 +182,10 @@ internal sealed class DefaultMarkdownContentExtractor : IMarkdownContentExtracto
             return BuildFrontmatterOnlyResult(metadata, reason: "document-level data-llms-ignore");
         }
 
+        // Opt-in: collect JSON-LD from the whole document (it usually lives in <head>, outside any
+        // content region) BEFORE the strip passes below remove every <script>.
+        var jsonLd = _settings.Value.PreserveJsonLd ? JsonLdBlock.Collect(document) : null;
+
         IElement? region = _regionSelector.SelectRegion(
             document,
             _settings.Value.MainContentSelectors ?? Array.Empty<string>());
@@ -236,7 +240,8 @@ internal sealed class DefaultMarkdownContentExtractor : IMarkdownContentExtracto
             contentKey: metadata.ContentKey,
             culture: metadata.Culture,
             updatedUtc: metadata.UpdatedUtc,
-            sourceUrl: metadata.AbsoluteUrl);
+            sourceUrl: metadata.AbsoluteUrl,
+            jsonLd: jsonLd);
     }
 
     private static MarkdownExtractionResult BuildFrontmatterOnlyResult(ContentMetadata metadata, string reason)

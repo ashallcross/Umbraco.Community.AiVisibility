@@ -19,7 +19,7 @@ The package's external contracts follow two converging conventions for AI ingest
 - **[llms.txt](https://llmstxt.org)** — the canonical reference for the `/llms.txt` + `/llms-full.txt` site-level manifests, the document structure (H1 + blockquote summary + H2 link-list sections), and the per-page URL convention. The spec's trailing-slash rule (`/path/` → append `/index.html.md`, `/path` → append `.md`) drives the package's emit side; the serve side accepts **either** shape on every page so adopters and crawlers don't have to guess which form to request.
 - **Cloudflare "Markdown for Agents" headers** — the package emits `X-Markdown-Tokens: <integer>` on every successful 200 Markdown response (character-based estimate, `Math.Max(1, length / 4)`) so CDN-side AI-traffic tooling can size token budgets without parsing the body. This is a header convention sitting alongside the llms.txt URL conventions, not a replacement.
 
-Intentionally **not** implemented: User-Agent sniffing, `<meta name="llms">` tags, `/.well-known/ai.txt`, JSON-LD-as-AI-strategy, AI/human content toggle UI, and Schema.org `speakable` (different domain — accessibility/voice, not AI ingest).
+Intentionally **not** implemented: User-Agent sniffing, `<meta name="llms">` tags, `/.well-known/ai.txt`, JSON-LD-as-AI-strategy (generating or adding structured data for AI — keeping the JSON-LD a page already publishes, via the opt-in `AiVisibility:PreserveJsonLd`, is fine: the template is the canonical form, and the Markdown replaces the HTML for the agent that asks for it), AI/human content toggle UI, and Schema.org `speakable` (different domain — accessibility/voice, not AI ingest).
 
 ## What's in the box
 

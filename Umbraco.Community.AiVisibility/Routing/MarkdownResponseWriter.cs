@@ -37,7 +37,9 @@ internal sealed class MarkdownResponseWriter : IMarkdownResponseWriter
                 + "Callers must handle Error / empty-body cases upstream.");
         }
 
-        var markdown = result.Markdown!;
+        // JSON-LD (opt-in via AiVisibility:PreserveJsonLd) is kept off result.Markdown so the llms
+        // manifests never embed it; the per-page response appends it as a fenced json block.
+        var markdown = JsonLdBlock.Append(result.Markdown!, result.JsonLd);
         // Normalise the canonical path through a shared helper so the `.md`
         // controller and the Accept-negotiation middleware compute identical
         // ETag inputs for the same logical resource regardless of percent-
@@ -50,7 +52,8 @@ internal sealed class MarkdownResponseWriter : IMarkdownResponseWriter
         // (lowercase, port stripped via Request.Host.Host) so cache hit / ETag
         // alignment is preserved across the controller and the writer.
         var host = httpContext.Request.Host.HasValue ? httpContext.Request.Host.Host : null;
-        var etag = ComputeETag(host, normalisedPath, culture, result.UpdatedUtc ?? DateTime.UnixEpoch);
+        var etag = ComputeETag(
+            host, normalisedPath, culture, result.UpdatedUtc ?? DateTime.UnixEpoch, result.JsonLd);
 
         var response = httpContext.Response;
         var headers = response.Headers;
@@ -109,8 +112,14 @@ internal sealed class MarkdownResponseWriter : IMarkdownResponseWriter
     /// differs (e.g. <c>en-GB</c> vs <c>en-gb</c>, <c>SiteA.Example</c> vs
     /// <c>sitea.example</c>) would compute a different ETag against the same cached body
     /// and break <c>If-None-Match</c> revalidation.
+    /// <para>
+    /// When the body carries JSON-LD (<c>AiVisibility:PreserveJsonLd</c>), the JSON-LD is part of the
+    /// input too: switching the setting on or off changes the body without a publish, so a client
+    /// holding the old body must not get a 304. Pages without JSON-LD keep the ETag they had before.
+    /// </para>
     /// </summary>
-    private static string ComputeETag(string? host, string canonicalPath, string? culture, DateTime updatedUtc)
+    private static string ComputeETag(
+        string? host, string canonicalPath, string? culture, DateTime updatedUtc, string? jsonLd)
     {
         var input = string.Concat(
             AiVisibilityCacheKeys.NormaliseHost(host),
@@ -120,6 +129,10 @@ internal sealed class MarkdownResponseWriter : IMarkdownResponseWriter
             AiVisibilityCacheKeys.NormaliseCulture(culture),
             "|",
             updatedUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
+        if (!string.IsNullOrWhiteSpace(jsonLd))
+        {
+            input = string.Concat(input, "|ld|", jsonLd);
+        }
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(input));
         // Base64-url first 12 bytes → 16 chars; quoted strong validator per RFC 7232.
         var hash = Convert.ToBase64String(bytes, 0, 12)

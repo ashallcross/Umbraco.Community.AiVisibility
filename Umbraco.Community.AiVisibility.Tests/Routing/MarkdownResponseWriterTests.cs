@@ -62,6 +62,34 @@ public class MarkdownResponseWriterTests
     }
 
     [Test]
+    public async Task WriteAsync_Found_WithJsonLd_AppendsFencedJsonBlockAtTheEnd()
+    {
+        var body = new MemoryStream();
+        var (writer, ctx, _) = NewHarness(body: body);
+        var jsonLd = "{\"@context\":\"https://schema.org\",\"@type\":\"Organization\"}";
+
+        await writer.WriteAsync(BuildFound("# Home\n", jsonLd: jsonLd), "/home", "en-GB", contentSignal: null, ctx);
+
+        body.Position = 0;
+        var read = await new StreamReader(body, Encoding.UTF8).ReadToEndAsync();
+        Assert.That(read, Does.EndWith("# Home\n\n```json\n" + jsonLd + "\n```\n"));
+    }
+
+    [Test]
+    public async Task WriteAsync_Found_WithoutJsonLd_BodyUnchanged()
+    {
+        var body = new MemoryStream();
+        var (writer, ctx, _) = NewHarness(body: body);
+
+        await writer.WriteAsync(BuildFound("# Home\n"), "/home", "en-GB", contentSignal: null, ctx);
+
+        body.Position = 0;
+        var read = await new StreamReader(body, Encoding.UTF8).ReadToEndAsync();
+        Assert.That(read, Does.EndWith("# Home\n"));
+        Assert.That(read, Does.Not.Contain("```"));
+    }
+
+    [Test]
     public async Task WriteAsync_Found_ETag_QuotedStrong_16Char()
     {
         var (writer, ctx, _) = NewHarness();
@@ -111,6 +139,27 @@ public class MarkdownResponseWriterTests
         var mixed = await CaptureETag(culture: "EN-gb");
         Assert.That(lower, Is.EqualTo(upper));
         Assert.That(mixed, Is.EqualTo(upper));
+    }
+
+    [Test]
+    public async Task WriteAsync_WithJsonLd_DifferentETag_FromSamePageWithout()
+    {
+        var without = await CaptureETag();
+        var withLd = await CaptureETag(jsonLd: "{\"@type\":\"Organization\"}");
+        var otherLd = await CaptureETag(jsonLd: "{\"@type\":\"Person\"}");
+
+        Assert.That(withLd, Is.Not.EqualTo(without),
+            "turning PreserveJsonLd on changes the body, so a cached copy must not revalidate with 304");
+        Assert.That(otherLd, Is.Not.EqualTo(withLd));
+    }
+
+    [Test]
+    public async Task WriteAsync_NullOrBlankJsonLd_SameETag_AsNoJsonLd()
+    {
+        var none = await CaptureETag();
+        var blank = await CaptureETag(jsonLd: "  ");
+
+        Assert.That(blank, Is.EqualTo(none), "pages without JSON-LD keep their existing ETag");
     }
 
     [Test]
@@ -428,11 +477,12 @@ public class MarkdownResponseWriterTests
     private async Task<string> CaptureETag(
         string canonicalPath = "/home",
         string? culture = "en-GB",
-        DateTime? updatedUtc = null)
+        DateTime? updatedUtc = null,
+        string? jsonLd = null)
     {
         var (writer, ctx, _) = NewHarness();
         await writer.WriteAsync(
-            BuildFound("# x\n", culture: culture, updatedUtc: updatedUtc),
+            BuildFound("# x\n", culture: culture, updatedUtc: updatedUtc, jsonLd: jsonLd),
             canonicalPath,
             culture,
             contentSignal: null,
@@ -459,11 +509,13 @@ public class MarkdownResponseWriterTests
     private static MarkdownExtractionResult BuildFound(
         string body,
         string? culture = "en-GB",
-        DateTime? updatedUtc = null)
+        DateTime? updatedUtc = null,
+        string? jsonLd = null)
         => MarkdownExtractionResult.Found(
             markdown: "---\ntitle: Home\nurl: https://example.test/home\nupdated: 2026-04-29T00:00:00Z\n---\n\n" + body,
             contentKey: HomeKey,
             culture: culture ?? string.Empty,
             updatedUtc: updatedUtc ?? HomeUpdated,
-            sourceUrl: "https://example.test/home");
+            sourceUrl: "https://example.test/home",
+            jsonLd: jsonLd);
 }
