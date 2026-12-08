@@ -7,7 +7,7 @@ This document covers everything shipping in v1 — the per-page Markdown route +
 ## Prerequisites
 
 - **.NET 10.0+** — single-target. There is no v9 backport.
-- **Umbraco CMS 17.3.2 or later, v17 only** — the package declares `[17.3.2, 18.0.0)`, so it installs on any 17.x from 17.3.2 and NuGet refuses or warns on Umbraco 18. Umbraco 18 support is planned for 1.5.0. Versions 1.3.0 and earlier declare no upper bound but also support Umbraco 17 only.
+- **Umbraco CMS 17 (17.3.2 or later) or 18** — one package covers both and declares `[17.3.2, 19.0.0)`. Umbraco 18 needs package version 1.5.0 or later. Versions 1.3.0 and earlier declare no upper bound but do not run on Umbraco 18.
 - **Database** — anything Umbraco supports (SQL Server, Azure SQL, MySQL, PostgreSQL). SQLite is supported in development; production-realistic distributed-job verification needs a real database (see [`architecture.md`](architecture.md) § Production deployment notes for the verification log-line pattern).
 - **Node.js ≥ 24.11.1** — only needed if you're rebuilding the bundled JS yourself. The Vite output ships pre-built inside the NuGet package, so adopters do NOT need Node to run the package.
 - **Traditional Umbraco install with Razor templates** — required for the Markdown rendering surfaces (`.md` route, `/llms-full.txt`). Sites running Umbraco fully-headless (Delivery API + external frontend on Vercel / Netlify / etc.) get the `/llms.txt` index, robots audit, and Settings dashboard but the Markdown rendering surfaces don't work — full headless support is planned for a later release. See [`headless.md`](headless.md) for the supported-surfaces matrix + workarounds.
@@ -551,8 +551,6 @@ The dashboard surfaces exactly the same overlay rules `ISettingsResolver` enforc
 | `GET` | `/umbraco/management/api/v1/aivisibility/settings/doctypes` | Lists publish-eligible doctypes for the multi-select source |
 | `GET` | `/umbraco/management/api/v1/aivisibility/settings/excluded-pages?skip=0&take=100` | Read-only page list (clamped to take ≤ 200) |
 
-Operations land in the existing `/umbraco/swagger/umbracocommunityaivisibility/swagger.json` Swagger doc.
-
 ### First-run onboarding hint
 
 On first visit to the AI Visibility Settings dashboard, an info-level notice appears at the top reminding adopters that the package is already producing default output ("AI Visibility is now active and producing default output…"). Click `Dismiss` to hide it for your user account; the notice is **per-user**, keyed by your Backoffice user `unique` GUID, and survives browser refreshes and re-logins.
@@ -596,6 +594,25 @@ The AI-bot list is **synced from upstream at build time** with SHA pinning — o
 
 Adopters can replace the auditor entirely by registering a Singleton `IRobotsAuditor` of their own (Singleton lifetime is required — see [`docs/robots-audit.md` § Custom auditors](robots-audit.md#custom-auditors)).
 
+## Upgrading to v1.5
+
+v1.5.0 runs on Umbraco 17.3.2+ and Umbraco 18. No configuration change is required.
+
+**Moving a site to Umbraco 18?** Upgrade in this order:
+
+1. Update this package to 1.5.0 while the site is still on Umbraco 17, and start the site once.
+2. Upgrade Umbraco to 18.
+
+Version 1.4.0 blocks the Umbraco 18 upgrade, and 1.3.0 and earlier do not run on it.
+
+Check these if your own code touches them, on Umbraco 17 as well as 18:
+
+- **The package's Swagger document is gone.** `/umbraco/swagger/umbracocommunityaivisibility/swagger.json` no longer exists. The Management API endpoints are unchanged.
+- **`HostnameRootResolver` takes `ILanguageService`** in its constructor instead of `ILocalizationService`. This only matters if you construct or subclass it.
+- **`CreatingRequestNotification` now fires** when the package resolves a `.md` URL or renders a page through Razor. If you handle that notification, check that your handler is happy to run for those requests too.
+
+The full list of changes is in [`CHANGELOG.md`](../CHANGELOG.md).
+
 ## Upgrading to v1.4
 
 v1.4.0 is a drop-in upgrade for Umbraco 17.3.2+ sites — no configuration change is required. It changes how hijacked pages are fetched by default, so check them after upgrading:
@@ -604,7 +621,7 @@ v1.4.0 is a drop-in upgrade for Umbraco 17.3.2+ sites — no configuration chang
 - **What to check:** request the `.md` URL of one or two hijacked pages (one per domain on a multisite install) and check `/llms-full.txt` includes them. Clear `/llms-full.txt` from any CDN cache if it was cached while pages were failing.
 - **How to revert:** set `AiVisibility:RenderStrategy:LoopbackTransport` to `Network` and restart the site. That is exactly the v1.3.0 behaviour, including `LoopbackBaseUrl`, which the in-memory transport ignores.
 - **Public Access changes** now clear the `/llms.txt` and `/llms-full.txt` caches straight away, and hreflang variants excluded for their culture are no longer listed in `/llms.txt`.
-- **Umbraco 17 only:** the package now declares `[17.3.2, 18.0.0)`. Umbraco 18 support is planned for 1.5.0.
+- **Umbraco 17 only:** v1.4.0 declares `[17.3.2, 18.0.0)`. Umbraco 18 is supported from [v1.5](#upgrading-to-v15).
 
 The full list of changes is in [`CHANGELOG.md`](../CHANGELOG.md).
 

@@ -29,6 +29,10 @@
   },
   "VersionSpecificPackageIds": [
     {
+      "UmbracoMajorVersion": 18,
+      "PackageId": "Umbraco.Community.AiVisibility"
+    },
+    {
       "UmbracoMajorVersion": 17,
       "PackageId": "Umbraco.Community.AiVisibility"
     },

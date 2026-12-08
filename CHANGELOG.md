@@ -2,12 +2,34 @@
 
 All notable changes to **Umbraco.Community.AiVisibility** are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (with a pre-1.0 caveat: v0.x minor versions may include breaking changes — call-outs below).
 
-## [Unreleased]
+## [v1.5.0] — 2026-12-08: Umbraco 18 support
+
+Minor release of `Umbraco.Community.AiVisibility`. One package now runs on Umbraco 17 (17.3.2 or later) and Umbraco 18. **Moving a site to Umbraco 18? Update this package first**; see the [upgrade note](#migration-from-v140). The public contracts — `/llms.txt`, `/llms-full.txt`, `*.md`, `Accept: text/markdown`, the `Link: rel="alternate"` header, `data-llms-*` attributes and `<link rel="alternate">` markup — are unchanged.
+
+### Breaking changes
+
+These affect custom code only, on Umbraco 17 as well as 18.
+
+- **The package's Swagger document is removed**, because Umbraco 17 and 18 share no API for it. `/umbraco/swagger/umbracocommunityaivisibility/swagger.json` no longer exists, and neither do the public `BackofficeApiComposer` class and the types nested in it. The Management API endpoints are unchanged.
+- **The `HostnameRootResolver` constructor** takes `ILanguageService` instead of `ILocalizationService`, which Umbraco 18 removed. `IHostnameRootResolver` is unchanged.
 
 ### Added
 
-- **`AiVisibility:RobotsAuditor:Hosts`** lets you name the hosts the robots.txt audit checks instead of relying on discovery. Discovery (unchanged, still the default) audits every Umbraco domain binding and, in the Health Check view, the host of the current backoffice request, so a backoffice on a different host from the public site, or a site behind a CDN, could be audited at the wrong address. When `Hosts` is set (host names or `http(s)` URLs), exactly those hosts are audited by the Health Check view, the recurring refresh job and the startup audit. See [`docs/configuration.md`](docs/configuration.md).
-- **Opt-in `AiVisibility:PreserveJsonLd`** keeps JSON-LD structured data in the per-page Markdown. When `true`, every `<script type="application/ld+json">` in the rendered page (including `<head>`) is appended to the `*.md` / `Accept: text/markdown` response as a single fenced `json` block at the end of the document, one script per line; scripts inside `data-llms-ignore` are skipped. A page's JSON-LD is part of its `ETag`, so clients holding a copy from before the setting changed get the new body rather than a `304`. Default `false` — nothing changes unless you turn it on, and `/llms.txt` and `/llms-full.txt` never include it. `MarkdownExtractionResult.Found` gains an overload with a `jsonLd` parameter; the existing signature is unchanged. appsettings only. See [`docs/configuration.md`](docs/configuration.md).
+- **Umbraco 18 support.** The dependency range is now `[17.3.2, 19.0.0)`.
+
+- **`AiVisibility:RobotsAuditor:Hosts`** lets you name the hosts the robots.txt audit checks instead of relying on discovery. Discovery (unchanged, still the default) audits every Umbraco domain binding and, in the Health Check view, the host of the current backoffice request, so a backoffice on a different host from the public site, or a site behind a CDN, could be audited at the wrong address. When `Hosts` is set (host names or `http(s)` URLs), exactly those hosts are audited by the Health Check view, the recurring refresh job and the startup audit. See [`docs/configuration.md`](docs/configuration.md). Thanks to Jeavon (#10).
+- **Opt-in `AiVisibility:PreserveJsonLd`** keeps JSON-LD structured data in the per-page Markdown. When `true`, every `<script type="application/ld+json">` in the rendered page (including `<head>`) is appended to the `*.md` / `Accept: text/markdown` response as a single fenced `json` block at the end of the document, one script per line; scripts inside `data-llms-ignore` are skipped. A page's JSON-LD is part of its `ETag`, so clients holding a copy from before the setting changed get the new body rather than a `304`. Default `false` — nothing changes unless you turn it on, and `/llms.txt` and `/llms-full.txt` never include it. `MarkdownExtractionResult.Found` gains an overload with a `jsonLd` parameter; the existing signature is unchanged. appsettings only. See [`docs/configuration.md`](docs/configuration.md). Thanks to Jeavon (#9).
+
+### Changed
+
+- **`CreatingRequestNotification` now fires** when the package resolves a `.md` URL or renders a page through Razor. If you handle that notification, your handler now runs for those requests too, and can change the URL they resolve to.
+
+### Migration from v1.4.0
+
+No configuration change required.
+
+- **Staying on Umbraco 17:** update the package. Read the breaking changes above if you have custom code against it.
+- **Moving to Umbraco 18:** update the package to 1.5.0 while still on Umbraco 17 and start the site once, then upgrade Umbraco. Version 1.4.0 blocks the Umbraco 18 upgrade.
 
 ## [v1.4.0] — 2026-11-30: In-memory loopback rendering; Umbraco 17 only
 

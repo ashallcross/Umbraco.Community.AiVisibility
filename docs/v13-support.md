@@ -6,7 +6,7 @@ AI Visibility ships as **two packages** from one codebase:
 
 | Package | Umbraco | .NET | Backoffice UI |
 |---|---|---|---|
-| `Umbraco.Community.AiVisibility` | 17+ | 10 | Full — Settings + AI Traffic dashboards |
+| `Umbraco.Community.AiVisibility` | 17 and 18 | 10 | Full — Settings + AI Traffic dashboards |
 | `Umbraco.Community.AiVisibility.V13` | 13 (LTS) | 8 | **None** — configure via `appsettings.json` |
 
 The v13 package behaves as the 1.2.x release did: it shares the content-extraction engine as it stood at 1.2.x, so it does **not** include the v1.3.0 fixes and changes (heading conversion, request-log table creation under `SkipSettingsDoctype`, the "AI Visibility" tab for the exclusion property, configurable exclusion aliases, exclusion of member-protected pages from the manifests, the refreshed AI-crawler list). See the [CHANGELOG](../CHANGELOG.md) for what changed in the v17 package after 1.2.x. The v13 package is a deliberately **"lite" SKU**: it drops the Backoffice frontend (which is AngularJS on v13 and Bellissima/Lit on v17 — the two don't share code) and keeps everything that renders and serves content.
@@ -19,7 +19,7 @@ Match the package to your Umbraco major:
 # Umbraco 13 / .NET 8
 dotnet add package Umbraco.Community.AiVisibility.V13
 
-# Umbraco 17+ / .NET 10
+# Umbraco 17 or 18 / .NET 10
 dotnet add package Umbraco.Community.AiVisibility
 ```
 
@@ -70,7 +70,7 @@ The v13 lite SKU targets Umbraco 13 on .NET 8. It is **frozen at 1.2.x**:
 
 ## Co-installation is unsupported
 
-Installing **both** `Umbraco.Community.AiVisibility` and `Umbraco.Community.AiVisibility.V13` on the same site is not supported. The guard is each package's own Umbraco dependency floor — the v13 package depends on Umbraco 13.x, the v17 package on 17.x — so on any given site only one is the correct match. If both were force-loaded, both would register their TagHelpers and you'd get duplicated discoverability markup. Pick the one that matches your Umbraco major.
+Installing **both** `Umbraco.Community.AiVisibility` and `Umbraco.Community.AiVisibility.V13` on the same site is not supported. The guard is each package's own Umbraco dependency floor — the v13 package depends on Umbraco 13.x, the v17 package on 17.x and 18.x — so on any given site only one is the correct match. If both were force-loaded, both would register their TagHelpers and you'd get duplicated discoverability markup. Pick the one that matches your Umbraco major.
 
 ## Building from source
 

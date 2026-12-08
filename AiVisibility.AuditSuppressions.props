@@ -2,7 +2,7 @@
   <!-- NuGet audit suppressions for the deliberate Umbraco 17.3.2 dependency floor.
 
        The v17 ship package and Core compile against Umbraco 17.3.2 so the
-       published range [17.3.2, 18.0.0) installs on every 17.x site (see
+       published range [17.3.2, 19.0.0) installs on 17.x and 18.x sites (see
        Directory.Packages.props). The ship, Core and Core.Tests projects
        restore 17.3.2 and import this file; Tests and the TestSite restore
        17.8.2 and do not. The advisories below (NU1902/NU1903) are suppressed
