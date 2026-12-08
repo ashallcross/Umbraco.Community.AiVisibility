@@ -98,6 +98,8 @@ Zero-config defaults produce useful output on a typical Umbraco site immediately
 }
 ```
 
+**Keeping JSON-LD (`AiVisibility:PreserveJsonLd`, off by default).** An agent that asks for Markdown never sees the page's HTML, so anything only in its JSON-LD is lost. Turn this on if your pages publish accurate JSON-LD containing facts that aren't plain in the body text (dates, prices, opening hours, locations, identifiers): it is appended to the per-page Markdown as one fenced `json` block, and never added to `/llms.txt` or `/llms-full.txt`.
+
 See [`docs/configuration.md`](https://github.com/ashallcross/Umbraco.Community.AiVisibility/blob/main/docs/configuration.md) for the full reference (every key under `AiVisibility:` with defaults + constraints), [`docs/getting-started.md`](https://github.com/ashallcross/Umbraco.Community.AiVisibility/blob/main/docs/getting-started.md) for the per-page exclusion contract + extension points, and [`docs/multi-site.md`](https://github.com/ashallcross/Umbraco.Community.AiVisibility/blob/main/docs/multi-site.md) for the multi-host + multi-culture story.
 
 ## Extension points
@@ -154,7 +156,7 @@ Documented anti-patterns — explicitly not shipped:
 - ❌ `<meta name="llms">` / `<meta name="ai-content-url">` (rejected by WHATWG / no implementation)
 - ❌ `/.well-known/ai.txt` (no consensus)
 - ❌ AI/human toggle UI (decorative; AI tools don't click buttons)
-- ❌ JSON-LD-as-AI-strategy (LLMs largely ignore it; covered by separate Schema packages)
+- ❌ JSON-LD-as-AI-strategy — the package doesn't generate or add structured data for AI (covered by separate Schema packages). Keeping the JSON-LD a page already publishes is a different thing: see `PreserveJsonLd` under [Configuration](#configuration).
 - ❌ Property-walking content registry (the Umbraco template is the canonical visual form of content)
 
 ## Support
