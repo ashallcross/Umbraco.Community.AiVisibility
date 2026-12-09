@@ -51,14 +51,9 @@ namespace Umbraco.Community.AiVisibility.Backoffice;
 /// Backoffice auth receive HTTP 401.
 /// </para>
 /// <para>
-/// <b>Swagger doc co-location:</b> <see cref="MapToApiAttribute"/> binds the
-/// four operations to the existing <c>umbracocommunityaivisibility</c> Swagger doc (registered
-/// by <c>BackofficeApiComposer</c>). The framework filter
-/// <c>BackOfficeSecurityRequirementsOperationFilterBase</c> auto-adds the 401 +
-/// 403 response schemas — Story 3.2 Spec Drift Note #6 documents the
-/// Swagger-500 collision when explicit
-/// <c>[ProducesResponseType(401)]</c> / <c>[ProducesResponseType(403)]</c>
-/// attributes are added; this controller deliberately omits them.
+/// <b>API name:</b> <see cref="MapToApiAttribute"/> keeps the four operations
+/// under the package's own API name, out of Umbraco's Management API
+/// document. The package publishes no API document of its own.
 /// </para>
 /// </remarks>
 [ApiVersion("1.0")]

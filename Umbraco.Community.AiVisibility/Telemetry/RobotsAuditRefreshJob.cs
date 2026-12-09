@@ -222,9 +222,8 @@ public sealed class RobotsAuditRefreshJob : IDistributedBackgroundJob
 
         try
         {
-#pragma warning disable CS0618
-            foreach (var domain in domainService.GetAll(includeWildcards: true))
-#pragma warning restore CS0618
+            // GetAllAsync completes synchronously, so blocking here is safe.
+            foreach (var domain in domainService.GetAllAsync(includeWildcards: true).GetAwaiter().GetResult())
             {
                 if (string.IsNullOrWhiteSpace(domain.DomainName))
                 {

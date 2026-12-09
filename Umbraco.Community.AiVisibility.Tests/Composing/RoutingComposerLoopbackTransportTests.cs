@@ -128,7 +128,7 @@ public class RoutingComposerLoopbackTransportTests
         services.AddScoped(_ => Substitute.For<ISettingsResolver>());
         services.AddSingleton(Substitute.For<IUmbracoContextFactory>());
         services.AddSingleton(Substitute.For<IHttpContextAccessor>());
-        services.AddSingleton(Substitute.For<IFileService>());
+        services.AddSingleton(Substitute.For<global::Umbraco.Cms.Core.Routing.IPublishedRouter>());
         services.AddSingleton(Substitute.For<ITemplateService>());
         services.AddSingleton(Substitute.For<IRazorViewEngine>());
         services.AddSingleton(Substitute.For<ITempDataProvider>());

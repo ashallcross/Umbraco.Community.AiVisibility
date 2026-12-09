@@ -46,10 +46,8 @@ namespace Umbraco.Community.AiVisibility.Tests.Extraction;
 /// <list type="bullet">
 /// <item>Happy-path Razor render — would require synthesising a
 /// <see cref="Umbraco.Cms.Core.Routing.IPublishedRequest"/> via
-/// <see cref="Umbraco.Cms.Core.Routing.PublishedRequestBuilder"/> (concrete,
-/// sealed; constructor depends on <see cref="IFileService"/> which itself
-/// transitively reaches into Umbraco's scope provider). Closed by Story 7.6
-/// integration tests (clean-seed parity).</item>
+/// <see cref="Umbraco.Cms.Core.Routing.IPublishedRouter.CreateRequestAsync"/>,
+/// which transitively reaches into Umbraco's scope provider.</item>
 /// <item>FindView + GetView failure diagnostic — same dep-graph issue;
 /// closed by Story 7.6 integration coverage of the
 /// <c>InvalidOperationException</c> path.</item>
@@ -91,7 +89,7 @@ public class RazorPageRendererStrategyTests
         var strategy = new RazorPageRendererStrategy(
             httpContextAccessor: httpContextAccessor,
             umbracoContextFactory: Substitute.For<IUmbracoContextFactory>(),
-            fileService: Substitute.For<IFileService>(),
+            publishedRouter: Substitute.For<global::Umbraco.Cms.Core.Routing.IPublishedRouter>(),
             templateService: Substitute.For<ITemplateService>(),
             razorViewEngine: Substitute.For<IRazorViewEngine>(),
             tempDataProvider: Substitute.For<ITempDataProvider>(),

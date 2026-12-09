@@ -11,8 +11,7 @@ namespace Umbraco.Community.AiVisibility.Routing;
 /// <para>
 /// The default implementation (<see cref="MarkdownRouteResolver"/>) wraps
 /// <see cref="Umbraco.Cms.Core.Routing.IPublishedRouter"/> +
-/// <see cref="Umbraco.Cms.Core.Web.IUmbracoContextFactory"/> +
-/// <see cref="Umbraco.Cms.Core.Services.IFileService"/>. Public-but-package-stable so
+/// <see cref="Umbraco.Cms.Core.Web.IUmbracoContextFactory"/>. Public-but-package-stable so
 /// the controller's public ctor can take it as a dependency; not advertised as a
 /// general-purpose adopter extension point.
 /// </para>

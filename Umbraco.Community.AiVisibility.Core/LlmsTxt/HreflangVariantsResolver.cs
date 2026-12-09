@@ -16,10 +16,10 @@ namespace Umbraco.Community.AiVisibility.LlmsTxt;
 /// is hreflang-blind by design (AC3 last bullet — the full manifest is a
 /// single-culture concatenated dump consumed off-site).
 /// <para>
-/// Design: walks <see cref="IDomainService.GetAll"/> to discover sibling-culture
+/// Design: walks <see cref="IDomainService"/> to discover sibling-culture
 /// domains bound to the same root content as the matched culture, then for each
 /// page in the manifest looks up its variants via
-/// <see cref="IPublishedContent.Cultures"/> + <see cref="IPublishedUrlProvider.GetUrl(IPublishedContent, UrlMode, string?, Uri?)"/>.
+/// <c>IPublishedContent.Cultures</c> + <see cref="IPublishedUrlProvider.GetUrl(IPublishedContent, UrlMode, string?, Uri?)"/>.
 /// </para>
 /// <para>
 /// Failures are non-fatal — one bad variant must not 500 the manifest. URL
@@ -146,7 +146,12 @@ public sealed class HreflangVariantsResolver : IHreflangVariantsResolver
         // wildcards would miss those — the most common multi-culture pattern
         // when adopters use a single hostname with culture sub-paths.
         // Subdomain wildcards (`*.example.com` shape) are filtered below.
+#if NET10_0
+        // GetAllAsync completes synchronously, so blocking here is safe.
+        foreach (var domain in _domainService.GetAllAsync(includeWildcards: true).GetAwaiter().GetResult())
+#else
         foreach (var domain in _domainService.GetAll(includeWildcards: true))
+#endif
         {
             if (domain.RootContentId is not int rootId
                 || string.IsNullOrWhiteSpace(domain.LanguageIsoCode))
@@ -204,8 +209,8 @@ public sealed class HreflangVariantsResolver : IHreflangVariantsResolver
                 // our `siblingCultures` are lowercased BCP-47 (`cy-gb`). A naive
                 // `ContainsKey(culture)` on an ordinal-comparer dictionary would
                 // miss; iterate keys with case-insensitive comparison instead.
-                if (page.Cultures is { Count: > 0 }
-                    && !page.Cultures.Keys.Any(k => string.Equals(k, culture, StringComparison.OrdinalIgnoreCase)))
+                if (PublishedCompat.Cultures(page) is { Count: > 0 } pageCultures
+                    && !pageCultures.Keys.Any(k => string.Equals(k, culture, StringComparison.OrdinalIgnoreCase)))
                 {
                     continue;
                 }

@@ -379,9 +379,7 @@ public class RobotsAuditHealthCheckTests
             })
             .ToArray();
         var domainService = Substitute.For<IDomainService>();
-#pragma warning disable CS0618
-        domainService.GetAll(Arg.Any<bool>()).Returns(domains);
-#pragma warning restore CS0618
+        domainService.GetAllAsync(Arg.Any<bool>()).Returns(Task.FromResult<IEnumerable<IDomain>>(domains));
 
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Scheme = "https";

@@ -131,7 +131,7 @@ public class AnalyticsManagementApiControllerTests
         {
             Assert.That(attr, Is.Not.Null, "MapToApi attribute must be present");
             Assert.That(attr!.ApiName, Is.EqualTo(Constants.ApiName),
-                "MapToApi.ApiName must equal Constants.ApiName so the operations land in the existing Swagger doc");
+                "MapToApi.ApiName must equal Constants.ApiName");
         });
     }
 

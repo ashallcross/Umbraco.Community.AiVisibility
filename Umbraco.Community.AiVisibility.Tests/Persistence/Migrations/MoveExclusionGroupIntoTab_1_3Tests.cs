@@ -1,17 +1,16 @@
 using Umbraco.Community.AiVisibility.Persistence.Migrations;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Exceptions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
 using Umbraco.Cms.Infrastructure.Migrations;
 
 namespace Umbraco.Community.AiVisibility.Tests.Persistence.Migrations;
-
-// The migration under test calls the obsolete IContentTypeService.Save; assertions on it are intentional.
-#pragma warning disable CS0618
 
 [TestFixture]
 public class MoveExclusionGroupIntoTab_1_3Tests
@@ -24,11 +23,17 @@ public class MoveExclusionGroupIntoTab_1_3Tests
     private IContentTypeService _contentTypeService = null!;
     private IMigrationContext _context = null!;
     private IConfiguration _configuration = null!;
+    private ILogger<MoveExclusionGroupIntoTab_1_3> _logger = null!;
+    private List<IContentType> _updated = null!;
+    private Func<Attempt<ContentTypeOperationStatus>> _updateResult = null!;
 
     [SetUp]
     public void Setup()
     {
         _contentTypeService = Substitute.For<IContentTypeService>();
+        _logger = Substitute.For<ILogger<MoveExclusionGroupIntoTab_1_3>>();
+        _updated = new List<IContentType>();
+        _updateResult = () => Attempt.Succeed(ContentTypeOperationStatus.Success);
         _context = Substitute.For<IMigrationContext>();
         _configuration = BuildConfiguration(skipSettingsDoctype: null);
         _contentTypeService.GetAll().Returns(Array.Empty<IContentType>());
@@ -45,7 +50,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.Received(1).Save(composition, Arg.Any<int>());
+        Assert.That(_updated, Is.EqualTo(new[] { composition }));
 
         Assert.That(composition.PropertyGroups, Has.Count.EqualTo(2));
 
@@ -77,7 +82,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.Received(1).Save(composition, Arg.Any<int>());
+        Assert.That(_updated, Is.EqualTo(new[] { composition }));
         Assert.That(composition.PropertyGroups["aiVisibility"]!.Type, Is.EqualTo(PropertyGroupType.Tab));
         Assert.That(composition.PropertyGroups["aiVisibility/llmsTxt"], Is.SameAs(group));
         Assert.That(composition.PropertyGroups.Contains("lLMExports"), Is.False);
@@ -93,7 +98,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_updated, Is.Empty);
         Assert.That(composition.PropertyGroups.Contains("content/lLMExports"), Is.True);
         Assert.That(MoveExclusionGroupIntoTab_1_3.GetShapeMismatch(composition), Does.Contain("unexpected property group 'LLM exports' (alias 'content/lLMExports')"));
     }
@@ -116,7 +121,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_updated, Is.Empty);
     }
 
     [TestCase("extra-property-in-group")]
@@ -159,7 +164,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_updated, Is.Empty);
         Assert.That(composition.PropertyGroups.Select(g => g.Alias), Is.EqualTo(groupAliasesBefore),
             "a customised composition is never mutated");
     }
@@ -175,7 +180,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_updated, Is.Empty);
     }
 
     [Test]
@@ -189,7 +194,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_updated, Is.Empty);
         Assert.That(composition.PropertyGroups.Single().Alias, Is.EqualTo("aiVisibility/llmsTxt"));
     }
 
@@ -205,7 +210,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_updated, Is.Empty);
         Assert.That(composition.PropertyGroups.Single().Alias, Is.EqualTo("content/llmsTxt"));
     }
 
@@ -220,7 +225,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_updated, Is.Empty);
     }
 
     [TestCase("aiVisibility", PropertyGroupType.Group)]
@@ -238,7 +243,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.DidNotReceive().Save(Arg.Any<IContentType>(), Arg.Any<int>());
+        Assert.That(_updated, Is.Empty);
         Assert.That(composition.PropertyGroups.Select(g => g.Alias), Is.EqualTo(groupAliasesBefore),
             "the composition is not mutated when a clash is detected");
     }
@@ -256,7 +261,7 @@ public class MoveExclusionGroupIntoTab_1_3Tests
 
         await MakeMigration().RunAsync();
 
-        _contentTypeService.Received(1).Save(composition, Arg.Any<int>());
+        Assert.That(_updated, Is.EqualTo(new[] { composition }));
     }
 
     [Test]
@@ -276,12 +281,26 @@ public class MoveExclusionGroupIntoTab_1_3Tests
         // Backstop for clashes the pre-check does not cover (e.g. property aliases).
         var composition = BuildPackageShapedComposition();
         _contentTypeService.Get(CreateAiVisibilitySettingsDoctype.CompositionAlias).Returns(composition);
-        _contentTypeService
-            .When(s => s.Save(Arg.Any<IContentType>(), Arg.Any<int>()))
-            .Do(_ => throw new InvalidCompositionException("contentPage", CreateAiVisibilitySettingsDoctype.CompositionAlias, new[] { "excludeFromLlmExports" }, Array.Empty<string>()));
+        _updateResult = () => throw new InvalidCompositionException("contentPage", CreateAiVisibilitySettingsDoctype.CompositionAlias, new[] { "excludeFromLlmExports" }, Array.Empty<string>());
 
         Assert.DoesNotThrowAsync(async () => await MakeMigration().RunAsync());
-        _contentTypeService.Received(1).Save(composition, Arg.Any<int>());
+        Assert.That(_updated, Is.EqualTo(new[] { composition }));
+    }
+
+    [Test]
+    public async Task MigrateAsync_SaveCancelled_WarnsAndContinues()
+    {
+        var composition = BuildPackageShapedComposition();
+        _contentTypeService.Get(CreateAiVisibilitySettingsDoctype.CompositionAlias).Returns(composition);
+        _updateResult = () => Attempt.Fail(ContentTypeOperationStatus.CancelledByNotification);
+
+        await MakeMigration().RunAsync();
+
+        Assert.That(_updated, Is.EqualTo(new[] { composition }));
+        Assert.That(
+            _logger.ReceivedCalls().Where(c => c.GetMethodInfo().Name == nameof(ILogger.Log)).Select(c => c.GetArguments()[0]),
+            Is.EqualTo(new object[] { LogLevel.Warning }),
+            "a warning and no \"moved\" message");
     }
 
     [Test]
@@ -361,5 +380,12 @@ public class MoveExclusionGroupIntoTab_1_3Tests
             _context,
             _contentTypeService,
             _configuration,
-            NullLogger<MoveExclusionGroupIntoTab_1_3>.Instance);
+            _logger)
+        {
+            UpdateContentType = (contentType, _) =>
+            {
+                _updated.Add(contentType);
+                return Task.FromResult(_updateResult());
+            },
+        };
 }

@@ -99,7 +99,7 @@ internal sealed class DefaultLlmsFullBuilder : ILlmsFullBuilder
                     ex,
                     "/llms-full.txt — page extraction failed for {ContentKey} {Path}",
                     page.Key,
-                    page.Name);
+                    PublishedCompat.Name(page));
                 section = BuildSkippedPlaceholder(page);
             }
 
@@ -171,11 +171,11 @@ internal sealed class DefaultLlmsFullBuilder : ILlmsFullBuilder
         return order switch
         {
             LlmsFullOrder.Alphabetical => pages
-                .OrderBy(p => p.Name ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(p => PublishedCompat.Name(p) ?? string.Empty, StringComparer.OrdinalIgnoreCase)
                 .ToList(),
             LlmsFullOrder.RecentFirst => pages
                 .Select((p, treeIndex) => (Page: p, TreeIndex: treeIndex))
-                .OrderByDescending(x => x.Page.UpdateDate)
+                .OrderByDescending(x => PublishedCompat.UpdateDate(x.Page))
                 .ThenBy(x => x.TreeIndex)
                 .Select(x => x.Page)
                 .ToList(),
@@ -198,7 +198,7 @@ internal sealed class DefaultLlmsFullBuilder : ILlmsFullBuilder
         }
 
         var stripped = MarkdownEscaping.StripFrontmatter(extraction.Markdown!);
-        var title = MarkdownEscaping.EscapeMarkdownLinkText(page.Name ?? string.Empty);
+        var title = MarkdownEscaping.EscapeMarkdownLinkText(PublishedCompat.Name(page) ?? string.Empty);
         var sourceUrl = ResolveAbsoluteSourceUrl(page, context);
 
         var sb = new StringBuilder(stripped.Length + 64);
@@ -276,7 +276,7 @@ internal sealed class DefaultLlmsFullBuilder : ILlmsFullBuilder
 
     private static string BuildSkippedPlaceholder(IPublishedContent page)
     {
-        var safeTitle = MarkdownEscaping.EscapeMarkdownLinkText(page.Name ?? string.Empty);
+        var safeTitle = MarkdownEscaping.EscapeMarkdownLinkText(PublishedCompat.Name(page) ?? string.Empty);
         return $"<!-- AiVisibility: skipped {safeTitle} due to extraction error -->";
     }
 

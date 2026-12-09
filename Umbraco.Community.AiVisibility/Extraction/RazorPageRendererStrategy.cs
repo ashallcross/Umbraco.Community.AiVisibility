@@ -25,7 +25,7 @@ namespace Umbraco.Community.AiVisibility.Extraction;
 /// <para>
 /// Story 1.2 moved route resolution UP to <see cref="Controllers.MarkdownController"/>;
 /// this strategy accepts an already-resolved <see cref="IPublishedContent"/> and
-/// builds the <see cref="IPublishedRequest"/> directly via <see cref="PublishedRequestBuilder"/>'s
+/// builds the <see cref="IPublishedRequest"/> directly via <see cref="IPublishedRequestBuilder"/>'s
 /// <c>SetPublishedContent</c> + <c>Build</c> path. No second routing call — the controller's
 /// <see cref="IPublishedRouter.RouteRequestAsync"/> already produced the content.
 /// </para>
@@ -47,7 +47,7 @@ internal sealed class RazorPageRendererStrategy : IPageRendererStrategy
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IUmbracoContextFactory _umbracoContextFactory;
-    private readonly IFileService _fileService;
+    private readonly IPublishedRouter _publishedRouter;
     private readonly ITemplateService _templateService;
     private readonly IRazorViewEngine _razorViewEngine;
     private readonly ITempDataProvider _tempDataProvider;
@@ -57,7 +57,7 @@ internal sealed class RazorPageRendererStrategy : IPageRendererStrategy
     public RazorPageRendererStrategy(
         IHttpContextAccessor httpContextAccessor,
         IUmbracoContextFactory umbracoContextFactory,
-        IFileService fileService,
+        IPublishedRouter publishedRouter,
         ITemplateService templateService,
         IRazorViewEngine razorViewEngine,
         ITempDataProvider tempDataProvider,
@@ -66,7 +66,7 @@ internal sealed class RazorPageRendererStrategy : IPageRendererStrategy
     {
         _httpContextAccessor = httpContextAccessor;
         _umbracoContextFactory = umbracoContextFactory;
-        _fileService = fileService;
+        _publishedRouter = publishedRouter;
         _templateService = templateService;
         _razorViewEngine = razorViewEngine;
         _tempDataProvider = tempDataProvider;
@@ -95,9 +95,9 @@ internal sealed class RazorPageRendererStrategy : IPageRendererStrategy
         try
         {
             // Build an IPublishedRequest directly from the resolved content — no second
-            // RouteRequestAsync call. The builder's URI ctor is needed for any URL-derived
+            // RouteRequestAsync call. The builder's URI is needed for any URL-derived
             // template helpers (Url.Action, etc.) that inspect Request.Url.
-            var builder = new PublishedRequestBuilder(absoluteUri, _fileService);
+            var builder = await _publishedRouter.CreateRequestAsync(absoluteUri);
             builder.SetPublishedContent(content);
 
             // Preserve the content's chosen template so doctypes whose default template

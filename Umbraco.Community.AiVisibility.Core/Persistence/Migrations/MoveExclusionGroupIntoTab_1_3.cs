@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Exceptions;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Infrastructure.Migrations;
 
 namespace Umbraco.Community.AiVisibility.Persistence.Migrations;
@@ -32,7 +34,7 @@ namespace Umbraco.Community.AiVisibility.Persistence.Migrations;
 /// The step never fails boot over a container clash: when another content
 /// type already has a container aliased like the new tab (or nested group)
 /// with a different container type, the step logs a Warning and skips before
-/// calling <c>Save</c>. A failing <c>Save</c> would roll back the migration
+/// saving. A failing save would roll back the migration
 /// scope (including the plan-state write), so the clash is detected up front.
 /// </para>
 /// </remarks>
@@ -59,9 +61,13 @@ public sealed class MoveExclusionGroupIntoTab_1_3 : AsyncMigrationBase
         _contentTypeService = contentTypeService;
         _configuration = configuration;
         _logger = logger;
+        UpdateContentType = (contentType, userKey) => _contentTypeService.UpdateAsync(contentType, userKey);
     }
 
-    protected override Task MigrateAsync()
+    /// <summary>Replaceable in tests: UpdateAsync is a default interface method on Umbraco 17, which cannot be mocked.</summary>
+    internal Func<IContentType, Guid, Task<Attempt<ContentTypeOperationStatus>>> UpdateContentType { get; init; }
+
+    protected override async Task MigrateAsync()
     {
         if (CreateAiVisibilitySettingsDoctype.ShouldSkipSettingsDoctype(_configuration))
         {
@@ -69,7 +75,7 @@ public sealed class MoveExclusionGroupIntoTab_1_3 : AsyncMigrationBase
                 "AiVisibility: SkipSettingsDoctype=true; not moving the {Alias} exclusion group into the {Tab} tab",
                 CreateAiVisibilitySettingsDoctype.CompositionAlias,
                 TabName);
-            return Task.CompletedTask;
+            return;
         }
 
         var composition = _contentTypeService.Get(CreateAiVisibilitySettingsDoctype.CompositionAlias);
@@ -79,7 +85,7 @@ public sealed class MoveExclusionGroupIntoTab_1_3 : AsyncMigrationBase
                 "AiVisibility: composition {Alias} not found; nothing to move into the {Tab} tab",
                 CreateAiVisibilitySettingsDoctype.CompositionAlias,
                 TabName);
-            return Task.CompletedTask;
+            return;
         }
 
         var mismatch = GetShapeMismatch(composition);
@@ -90,7 +96,7 @@ public sealed class MoveExclusionGroupIntoTab_1_3 : AsyncMigrationBase
                 CreateAiVisibilitySettingsDoctype.CompositionAlias,
                 mismatch,
                 TabName);
-            return Task.CompletedTask;
+            return;
         }
 
         var others = _contentTypeService.GetAll()
@@ -104,7 +110,7 @@ public sealed class MoveExclusionGroupIntoTab_1_3 : AsyncMigrationBase
                 CreateAiVisibilitySettingsDoctype.CompositionAlias,
                 TabName,
                 conflict);
-            return Task.CompletedTask;
+            return;
         }
 
         if (!MoveGroupIntoTab(composition))
@@ -113,14 +119,15 @@ public sealed class MoveExclusionGroupIntoTab_1_3 : AsyncMigrationBase
                 "AiVisibility: composition {Alias} left unchanged; could not add the {TabAlias} tab",
                 CreateAiVisibilitySettingsDoctype.CompositionAlias,
                 TabAlias);
-            return Task.CompletedTask;
+            return;
         }
 
         try
         {
-#pragma warning disable CS0618 // Synchronous Save keeps validation inline, same as the creation step.
-            _contentTypeService.Save(composition);
-#pragma warning restore CS0618
+            if (!await ContentTypeSaver.SaveAsync(UpdateContentType, composition, _logger))
+            {
+                return;
+            }
         }
         catch (InvalidCompositionException ex)
         {
@@ -131,7 +138,7 @@ public sealed class MoveExclusionGroupIntoTab_1_3 : AsyncMigrationBase
                 TabName,
                 string.Join(", ", ex.PropertyTypeAliases ?? Array.Empty<string>()),
                 string.Join(", ", ex.PropertyGroupAliases ?? Array.Empty<string>()));
-            return Task.CompletedTask;
+            return;
         }
 
         _logger.LogInformation(
@@ -139,7 +146,6 @@ public sealed class MoveExclusionGroupIntoTab_1_3 : AsyncMigrationBase
             CreateAiVisibilitySettingsDoctype.CompositionAlias,
             TabName,
             NestedGroupAlias);
-        return Task.CompletedTask;
     }
 
     /// <summary>

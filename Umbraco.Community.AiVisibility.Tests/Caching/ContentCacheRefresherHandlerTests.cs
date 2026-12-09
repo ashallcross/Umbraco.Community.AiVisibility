@@ -36,7 +36,7 @@ public class ContentCacheRefresherHandlerTests
         _domainService = Substitute.For<IDomainService>();
         // Default — no domains bound. Tests opting into manifest invalidation
         // override this in their own arrangement.
-        _domainService.GetAll(includeWildcards: true).Returns(Array.Empty<global::Umbraco.Cms.Core.Models.IDomain>());
+        _domainService.GetAllAsync(includeWildcards: true).Returns(Task.FromResult<IEnumerable<global::Umbraco.Cms.Core.Models.IDomain>>(Array.Empty<global::Umbraco.Cms.Core.Models.IDomain>()));
     }
 
     [TearDown]
@@ -565,7 +565,7 @@ public class ContentCacheRefresherHandlerTests
 
     private void SeedDomainsRaw(params global::Umbraco.Cms.Core.Models.IDomain[] domains)
     {
-        _domainService.GetAll(includeWildcards: true).Returns(domains);
+        _domainService.GetAllAsync(includeWildcards: true).Returns(Task.FromResult<IEnumerable<global::Umbraco.Cms.Core.Models.IDomain>>(domains));
     }
 
     private static global::Umbraco.Cms.Core.Models.IDomain Domain(string domainName)

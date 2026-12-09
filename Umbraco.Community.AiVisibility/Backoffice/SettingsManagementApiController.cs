@@ -321,7 +321,7 @@ public sealed class SettingsManagementApiController : ManagementApiControllerBas
         var resolved = matches
             .Select(p => (Page: p, Url: _publishedUrlProvider.GetUrl(p) ?? string.Empty))
             .OrderBy(x => x.Url, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(x => x.Page.Name ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(x => PublishedCompat.Name(x.Page) ?? string.Empty, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         var total = resolved.Count;
@@ -341,9 +341,9 @@ public sealed class SettingsManagementApiController : ManagementApiControllerBas
                 var name = contentTypeNameMap.TryGetValue(alias, out var displayName) ? displayName : alias;
                 return new LlmsExcludedPageViewModel(
                     Key: x.Page.Key,
-                    Name: x.Page.Name ?? string.Empty,
+                    Name: PublishedCompat.Name(x.Page) ?? string.Empty,
                     Path: x.Url,
-                    Culture: FormatCultureSet(x.Page.Cultures),
+                    Culture: FormatCultureSet(PublishedCompat.Cultures(x.Page)),
                     ContentTypeAlias: alias,
                     ContentTypeName: name);
             })
@@ -499,7 +499,8 @@ public sealed class SettingsManagementApiController : ManagementApiControllerBas
         var existingKey = TryFindSettingsNodeKey();
         if (existingKey is Guid publishedKey)
         {
-            var fromPublished = _contentService.GetById(publishedKey);
+            // Keep the cast: IContentService.GetById(Guid) does not exist on Umbraco 18.
+            var fromPublished = ((IContentServiceBase<IContent>)_contentService).GetById(publishedKey);
             if (fromPublished is not null)
             {
                 return fromPublished;

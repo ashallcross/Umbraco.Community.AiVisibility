@@ -49,7 +49,7 @@ public sealed class RoutingComposer : IComposer
         builder.Services.AddHttpContextAccessor();
 
         // Route resolution seam — controller calls this; default impl wraps
-        // IPublishedRouter + IUmbracoContextFactory + IFileService.
+        // IPublishedRouter + IUmbracoContextFactory.
         builder.Services.TryAddTransient<IMarkdownRouteResolver, MarkdownRouteResolver>();
 
         // Story 1.3 — shared response writer. Single source of truth for the

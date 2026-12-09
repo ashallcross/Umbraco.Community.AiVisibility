@@ -107,7 +107,7 @@ internal sealed class DefaultLlmsTxtBuilder : ILlmsTxtBuilder
         {
             return context.Settings.SiteName!;
         }
-        var rootName = context.RootContent?.Name;
+        var rootName = context.RootContent is null ? null : PublishedCompat.Name(context.RootContent);
         return string.IsNullOrWhiteSpace(rootName) ? DefaultSiteName : rootName!;
     }
 
@@ -274,7 +274,7 @@ internal sealed class DefaultLlmsTxtBuilder : ILlmsTxtBuilder
         string? culture,
         IReadOnlyList<HreflangVariant>? hreflangVariants)
     {
-        var title = MarkdownEscaping.EscapeMarkdownLinkText(page.Name ?? string.Empty);
+        var title = MarkdownEscaping.EscapeMarkdownLinkText(PublishedCompat.Name(page) ?? string.Empty);
         var url = ResolveManifestLink(page, culture);
         if (url is null)
         {

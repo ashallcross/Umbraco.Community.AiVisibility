@@ -8,14 +8,13 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.Routing;
-using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Web;
 
 namespace Umbraco.Community.AiVisibility.TestSite.Spikes;
 
 /// <summary>
 /// SPIKE-ONLY in-process Razor renderer. Validates the documented v17 chain:
-///   IPublishedRouter.RouteRequestAsync (with a constructed PublishedRequestBuilder)
+///   IPublishedRouter.CreateRequestAsync + RouteRequestAsync
 ///   -> IUmbracoContextFactory.EnsureUmbracoContext()
 ///   -> set IUmbracoContext.PublishedRequest
 ///   -> IRazorViewEngine.GetView/FindView
@@ -30,7 +29,6 @@ public sealed class InProcessPageRenderer
 {
     private readonly IPublishedRouter _publishedRouter;
     private readonly IUmbracoContextFactory _umbracoContextFactory;
-    private readonly IFileService _fileService;
     private readonly IRazorViewEngine _razorViewEngine;
     private readonly ITempDataProvider _tempDataProvider;
     private readonly IVariationContextAccessor _variationContextAccessor;
@@ -39,7 +37,6 @@ public sealed class InProcessPageRenderer
     public InProcessPageRenderer(
         IPublishedRouter publishedRouter,
         IUmbracoContextFactory umbracoContextFactory,
-        IFileService fileService,
         IRazorViewEngine razorViewEngine,
         ITempDataProvider tempDataProvider,
         IVariationContextAccessor variationContextAccessor,
@@ -47,7 +44,6 @@ public sealed class InProcessPageRenderer
     {
         _publishedRouter = publishedRouter;
         _umbracoContextFactory = umbracoContextFactory;
-        _fileService = fileService;
         _razorViewEngine = razorViewEngine;
         _tempDataProvider = tempDataProvider;
         _variationContextAccessor = variationContextAccessor;
@@ -70,7 +66,7 @@ public sealed class InProcessPageRenderer
 
             var absoluteUri = BuildAbsoluteUri(httpContext, path);
 
-            var builder = new PublishedRequestBuilder(absoluteUri, _fileService);
+            var builder = await _publishedRouter.CreateRequestAsync(absoluteUri);
             if (!string.IsNullOrWhiteSpace(culture))
             {
                 builder.SetCulture(culture);

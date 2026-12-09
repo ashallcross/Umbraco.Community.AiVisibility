@@ -26,7 +26,7 @@ namespace Umbraco.Community.AiVisibility.Robots;
 /// </para>
 /// <para>
 /// <b>Hostname resolution:</b> walks
-/// <see cref="IDomainService.GetAll(bool)"/> for configured IDomain
+/// <see cref="IDomainService.GetAllAsync(bool)"/> for configured IDomain
 /// bindings; falls back to the request's host header (when an
 /// <see cref="IHttpContextAccessor"/> is ambient) so single-domain
 /// installs without IDomain bindings still get an audit. When
@@ -344,10 +344,8 @@ public sealed class RobotsAuditHealthCheck : HealthCheck
 
         try
         {
-            // CS0618 is tolerated repo-wide for IDomainService.GetAll(bool) — Story 4.1 debug-log notes.
-#pragma warning disable CS0618
-            foreach (var domain in _domainService.GetAll(includeWildcards: true))
-#pragma warning restore CS0618
+            // GetAllAsync completes synchronously, so blocking here is safe.
+            foreach (var domain in _domainService.GetAllAsync(includeWildcards: true).GetAwaiter().GetResult())
             {
                 if (string.IsNullOrWhiteSpace(domain.DomainName))
                 {
