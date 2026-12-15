@@ -642,6 +642,7 @@ public class LlmsTxtControllerTests
         string? path = null)
     {
         var c = Substitute.For<IPublishedContent>();
+        c.TemplateId.Returns(1);
         c.Name.Returns(name);
         c.Key.Returns(Guid.NewGuid());
         c.Path.Returns(path ?? "-1," + name);
@@ -1071,6 +1072,24 @@ public class LlmsTxtControllerTests
         {
             Assert.That(names, Has.No.Member("Members"));
             Assert.That(names, Has.Member("Open"));
+        });
+    }
+
+    [Test]
+    public async Task Render_PageWithoutTemplate_OmittedFromManifest()
+    {
+        var templateless = StubContent("Container", contentTypeAlias: "containerPage");
+        templateless.TemplateId.Returns((int?)null);
+        var normal = StubContent("About", contentTypeAlias: "blogPost");
+        SeedTree(templateless, normal);
+
+        await MakeController().Render(CancellationToken.None);
+
+        var names = BuilderPageNames();
+        Assert.Multiple(() =>
+        {
+            Assert.That(names, Has.No.Member("Container"));
+            Assert.That(names, Has.Member("About"));
         });
     }
 

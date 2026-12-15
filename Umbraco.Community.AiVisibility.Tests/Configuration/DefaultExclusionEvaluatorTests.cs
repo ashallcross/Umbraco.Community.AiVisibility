@@ -26,7 +26,8 @@ public class DefaultLlmsExclusionEvaluatorTests
     private static IPublishedContent StubPage(
         string doctypeAlias,
         bool? excludeFromLlmExports = null,
-        string path = DefaultPath)
+        string path = DefaultPath,
+        int? templateId = 1)
     {
         var content = Substitute.For<IPublishedContent>();
         var ct = Substitute.For<IPublishedContentType>();
@@ -34,6 +35,7 @@ public class DefaultLlmsExclusionEvaluatorTests
         content.ContentType.Returns(ct);
         content.Key.Returns(Guid.NewGuid());
         content.Path.Returns(path);
+        content.TemplateId.Returns(templateId);
 
         if (excludeFromLlmExports.HasValue)
         {
@@ -82,6 +84,36 @@ public class DefaultLlmsExclusionEvaluatorTests
             resolver,
             publicAccess,
             NullLogger<DefaultExclusionEvaluator>.Instance);
+    }
+
+    [Test]
+    public async Task IsExcludedAsync_NoTemplate_ReturnsTrue_WithoutCallingResolverOrPublicAccess()
+    {
+        var content = StubPage("containerPage", templateId: null);
+        var resolver = Substitute.For<ISettingsResolver>();
+        var publicAccess = Substitute.For<IPublicAccessService>();
+
+        var evaluator = BuildEvaluator(resolver, publicAccess);
+
+        var excluded = await evaluator.IsExcludedAsync(content, "en-gb", "example.com", CancellationToken.None);
+
+        Assert.That(excluded, Is.True);
+        await resolver.DidNotReceive().ResolveAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        publicAccess.DidNotReceive().IsProtected(Arg.Any<string>());
+    }
+
+    [Test]
+    public async Task IsExcludedAsync_WithTemplate_NotOtherwiseExcluded_ReturnsFalse()
+    {
+        var resolver = Substitute.For<ISettingsResolver>();
+        resolver.ResolveAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(ResolvedWith());
+
+        var evaluator = BuildEvaluator(resolver);
+
+        var excluded = await evaluator.IsExcludedAsync(StubPage("articlePage"), "en-gb", "example.com", CancellationToken.None);
+
+        Assert.That(excluded, Is.False);
     }
 
     [Test]

@@ -484,6 +484,7 @@ public class SettingsManagementApiControllerTests
         // but a legacy migration may have left strings).
         var fixture = new ControllerFixture();
         var page = Substitute.For<IPublishedContent>();
+        page.TemplateId.Returns(1);
         page.Key.Returns(HomeNodeKey);
         page.Name.Returns("Home");
         var ct = Substitute.For<IPublishedContentType>();
@@ -738,6 +739,7 @@ public class SettingsManagementApiControllerTests
         bool excludeFromLlmExports)
     {
         var page = Substitute.For<IPublishedContent>();
+        page.TemplateId.Returns(1);
         page.Key.Returns(key);
         page.Name.Returns(name);
         var ct = Substitute.For<IPublishedContentType>();
