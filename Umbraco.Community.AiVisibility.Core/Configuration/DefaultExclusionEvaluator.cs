@@ -76,6 +76,15 @@ public sealed class DefaultExclusionEvaluator : IExclusionEvaluator
         string? host,
         CancellationToken cancellationToken)
     {
+        // A page with no template cannot be rendered to HTML, so it has no
+        // Markdown form: Umbraco itself 404s it as HTML. Treating it as
+        // excluded keeps it out of /llms.txt and /llms-full.txt and makes the
+        // .md route return 404 instead of failing a render on every request.
+        if (content.TemplateId is not int templateId || templateId <= 0)
+        {
+            return true;
+        }
+
         // Per-page bools — read regardless of resolver outcome. The package's
         // own excludeFromLlmExports is always honoured; configured
         // ExclusionPropertyAliases add to it. Pages whose doctype lacks a

@@ -50,7 +50,25 @@ internal sealed class MarkdownRouteResolver : IMarkdownRouteResolver
             new RouteRequestOptions(global::Umbraco.Cms.Core.Routing.RouteDirection.Inbound));
         cancellationToken.ThrowIfCancellationRequested();
 
+        return ToResolution(routedRequest);
+    }
+
+    /// <summary>
+    /// Maps a routed request to a resolution. Umbraco's last-chance 404 finder
+    /// returns the configured error page as <c>PublishedContent</c> with a 404
+    /// response status, and redirect rules return content with a 3xx status;
+    /// neither is a real page, so both resolve to not-found (a 200 here would
+    /// be a soft 404 for crawlers).
+    /// </summary>
+    internal static MarkdownRouteResolution ToResolution(IPublishedRequest? routedRequest)
+    {
         if (routedRequest?.PublishedContent is null)
+        {
+            return MarkdownRouteResolution.NotFound();
+        }
+
+        var status = routedRequest.ResponseStatusCode;
+        if (status is int code && (code == 404 || (code >= 300 && code < 400)))
         {
             return MarkdownRouteResolution.NotFound();
         }

@@ -409,6 +409,25 @@ public class MarkdownControllerTests
     }
 
     [Test]
+    public async Task Render_PageWithoutTemplate_Returns404_ExtractorNotInvoked()
+    {
+        // A template-less page cannot be rendered: it must 404 rather than reach
+        // the extractor (which would fail the render and cache the failure).
+        var extractor = new StubExtractor(BuildFound("never reached"));
+        var content = BuildContent();
+        content.TemplateId.Returns((int?)null);
+        var controller = MakeController(extractor, MakeStubResolver(content, "en-GB"), "GET", "https", "example.test", "/container-page.md");
+
+        var result = await controller.Render(path: "/container-page.md", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result, Is.InstanceOf<NotFoundResult>());
+            Assert.That(extractor.WasCalled, Is.False);
+        });
+    }
+
+    [Test]
     public async Task Render_ExcludedByPerPageBoolean_Returns404_ExtractorNotInvoked()
     {
         // Story 3.1 AC4 — page's excludeFromLlmExports composition property
@@ -697,6 +716,7 @@ public class MarkdownControllerTests
     private static IPublishedContent BuildContent(string contentTypeAlias = "homePage", bool excludeFromLlmExports = false)
     {
         var content = Substitute.For<IPublishedContent>();
+        content.TemplateId.Returns(1);
         content.Key.Returns(HomeKey);
         content.Name.Returns("Home");
         content.UpdateDate.Returns(HomeUpdated);

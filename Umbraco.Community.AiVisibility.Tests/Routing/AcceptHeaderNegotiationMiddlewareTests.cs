@@ -282,6 +282,7 @@ public class AcceptHeaderNegotiationMiddlewareTests
     private static IPublishedContent BuildContentWithDoctype(string contentTypeAlias)
     {
         var content = Substitute.For<IPublishedContent>();
+        content.TemplateId.Returns(1);
         content.Key.Returns(HomeKey);
         content.Name.Returns("Home");
         content.UpdateDate.Returns(HomeUpdated);
@@ -719,6 +720,7 @@ public class AcceptHeaderNegotiationMiddlewareTests
     private static IPublishedContent BuildContent()
     {
         var content = Substitute.For<IPublishedContent>();
+        content.TemplateId.Returns(1);
         content.Key.Returns(HomeKey);
         content.Name.Returns("Home");
         content.UpdateDate.Returns(HomeUpdated);

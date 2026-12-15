@@ -570,6 +570,7 @@ public class LlmsFullTxtControllerTests
     private static IPublishedContent StubContent(string name, string contentTypeAlias, bool excludeFromLlmExports = false, string? path = null)
     {
         var c = Substitute.For<IPublishedContent>();
+        c.TemplateId.Returns(1);
         c.Name.Returns(name);
         c.Key.Returns(Guid.NewGuid());
         c.Path.Returns(path ?? "-1," + name);
