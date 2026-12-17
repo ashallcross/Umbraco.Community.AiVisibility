@@ -43,7 +43,7 @@ namespace Umbraco.Community.AiVisibility.Backoffice;
 /// per call.
 /// </para>
 /// <para>
-/// <b>Authorization:</b> all four actions are gated by
+/// <b>Authorization:</b> every action is gated by
 /// <see cref="AuthorizationPolicies.SectionAccessSettings"/>. UX-DR4 line 165
 /// proposed Content section access; architecture.md:376 + Spike 0.B converged
 /// on Settings — captured as Story 5.2 § Architectural drift entry 1. Editors
@@ -51,7 +51,7 @@ namespace Umbraco.Community.AiVisibility.Backoffice;
 /// Backoffice auth receive HTTP 401.
 /// </para>
 /// <para>
-/// <b>API name:</b> <see cref="MapToApiAttribute"/> keeps the four operations
+/// <b>API name:</b> <see cref="MapToApiAttribute"/> keeps the operations
 /// under the package's own API name, out of Umbraco's Management API
 /// document. The package publishes no API document of its own.
 /// </para>
@@ -69,6 +69,8 @@ public sealed class AnalyticsManagementApiController : ManagementApiControllerBa
     /// <see cref="UserAgentClass"/> enum-name count (currently 7).
     /// </summary>
     private static readonly int UserAgentClassNamesCount = Enum.GetNames<UserAgentClass>().Length;
+
+    private const int DefaultReportRows = 20;
 
     private readonly ILogger<AnalyticsManagementApiController> _logger;
     private readonly IOptionsMonitor<AiVisibilitySettings> _settings;
@@ -296,6 +298,139 @@ public sealed class AnalyticsManagementApiController : ManagementApiControllerBa
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }
+
+    /// <summary>
+    /// Returns the most requested pages for the range, most hits first. Takes
+    /// the same range and class filters as <c>requests</c>, plus an optional
+    /// <c>bot</c> name.
+    /// </summary>
+    [HttpGet("top-pages")]
+    [ProducesResponseType<LlmsAnalyticsTopPageViewModel[]>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public IActionResult GetTopPages(
+        [FromQuery] string? from,
+        [FromQuery] string? to,
+        [FromQuery(Name = "class")] string[]? @class,
+        [FromQuery] string? bot,
+        [FromQuery] int? take,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var settings = _settings.CurrentValue.Analytics;
+
+        var (rangeResult, parsedFrom, parsedTo, rangeWasClamped) = ResolveRange(from, to, settings);
+        if (rangeResult is not null)
+        {
+            return rangeResult;
+        }
+
+        var (classResult, filterClasses) = ParseClassFilter(@class);
+        if (classResult is not null)
+        {
+            return classResult;
+        }
+
+        var botName = string.IsNullOrWhiteSpace(bot) ? null : bot.Trim();
+        var takeSafe = ResolveTake(take, settings);
+
+        try
+        {
+            var rows = _reader.ReadTopPages(parsedFrom, parsedTo, filterClasses, botName, takeSafe);
+            if (rangeWasClamped)
+            {
+                Response.Headers["X-AiVisibility-Range-Clamped"] = "true";
+            }
+            return Ok(rows
+                .Select(r => new LlmsAnalyticsTopPageViewModel(
+                    r.Path,
+                    r.ContentKey,
+                    r.Culture,
+                    r.Hits,
+                    r.LastSeenUtc))
+                .ToArray());
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "AiVisibility analytics GetTopPages failed for range {RangeFrom}..{RangeTo}",
+                parsedFrom,
+                parsedTo);
+            return Problem(
+                title: "Analytics query failed",
+                detail: "The analytics database query failed; retry shortly.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    }
+
+    /// <summary>
+    /// Returns hits per known crawler or AI tool for the range, most hits
+    /// first. Requests with no known name are left out.
+    /// </summary>
+    [HttpGet("bots")]
+    [ProducesResponseType<LlmsAnalyticsBotViewModel[]>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public IActionResult GetBots(
+        [FromQuery] string? from,
+        [FromQuery] string? to,
+        [FromQuery(Name = "class")] string[]? @class,
+        [FromQuery] int? take,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var settings = _settings.CurrentValue.Analytics;
+
+        var (rangeResult, parsedFrom, parsedTo, rangeWasClamped) = ResolveRange(from, to, settings);
+        if (rangeResult is not null)
+        {
+            return rangeResult;
+        }
+
+        var (classResult, filterClasses) = ParseClassFilter(@class);
+        if (classResult is not null)
+        {
+            return classResult;
+        }
+
+        var takeSafe = ResolveTake(take, settings);
+
+        try
+        {
+            var rows = _reader.ReadBots(parsedFrom, parsedTo, filterClasses, takeSafe);
+            if (rangeWasClamped)
+            {
+                Response.Headers["X-AiVisibility-Range-Clamped"] = "true";
+            }
+            return Ok(rows
+                .Select(r => new LlmsAnalyticsBotViewModel(r.BotName, r.UserAgentClass, r.Hits))
+                .ToArray());
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "AiVisibility analytics GetBots failed for range {RangeFrom}..{RangeTo}",
+                parsedFrom,
+                parsedTo);
+            return Problem(
+                title: "Analytics query failed",
+                detail: "The analytics database query failed; retry shortly.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    }
+
+    private static int ResolveTake(int? take, AnalyticsSettings settings)
+        => Math.Clamp(take ?? DefaultReportRows, 1, Math.Max(1, settings.MaxPageSize));
 
     /// <summary>
     /// One-shot read of the configured retention duration so the dashboard

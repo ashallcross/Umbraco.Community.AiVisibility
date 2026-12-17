@@ -40,3 +40,39 @@ public sealed class AnalyticsSummaryRow
     [Column("lastSeenUtc")]
     public DateTime? LastSeenUtc { get; set; }
 }
+
+/// <summary>
+/// Projection row for <see cref="IAnalyticsReader.ReadTopPages"/>.
+/// </summary>
+public sealed class AnalyticsTopPageRow
+{
+    [Column("path")]
+    public string Path { get; set; } = string.Empty;
+
+    [Column("contentKey")]
+    public Guid? ContentKey { get; set; }
+
+    [Column("culture")]
+    public string Culture { get; set; } = string.Empty;
+
+    [Column("hits")]
+    public long Hits { get; set; }
+
+    [Column("lastSeenUtc")]
+    public DateTime LastSeenUtc { get; set; }
+}
+
+/// <summary>
+/// Projection row for <see cref="IAnalyticsReader.ReadBots"/>.
+/// </summary>
+public sealed class AnalyticsBotRow
+{
+    [Column("botName")]
+    public string BotName { get; set; } = string.Empty;
+
+    [Column("userAgentClass")]
+    public string UserAgentClass { get; set; } = string.Empty;
+
+    [Column("hits")]
+    public long Hits { get; set; }
+}

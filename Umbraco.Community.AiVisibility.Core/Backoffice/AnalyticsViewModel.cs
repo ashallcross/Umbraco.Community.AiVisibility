@@ -93,3 +93,29 @@ public sealed record LlmsAnalyticsSummaryViewModel(
 /// </summary>
 public sealed record LlmsAnalyticsRetentionViewModel(int DurationDays);
 
+/// <summary>
+/// One page in <c>GET …/aivisibility/analytics/top-pages</c>.
+/// </summary>
+/// <param name="Path">Request path. The <c>.md</c> and <c>Accept</c>-negotiated requests for a page share one row.</param>
+/// <param name="ContentKey">Content node GUID; <c>null</c> for <c>/llms.txt</c> and <c>/llms-full.txt</c>.</param>
+/// <param name="Culture">Culture served (BCP-47), or an empty string.</param>
+/// <param name="Hits">Requests in the range that match the filters.</param>
+/// <param name="LastSeenUtc">Most recent of those requests.</param>
+public sealed record LlmsAnalyticsTopPageViewModel(
+    string Path,
+    Guid? ContentKey,
+    string Culture,
+    long Hits,
+    DateTime LastSeenUtc);
+
+/// <summary>
+/// One crawler or AI tool in <c>GET …/aivisibility/analytics/bots</c>.
+/// </summary>
+/// <param name="BotName">Name as logged, e.g. <c>"GPTBot"</c>.</param>
+/// <param name="Class">The <see cref="Persistence.UserAgentClass"/> enum NAME.</param>
+/// <param name="Hits">Requests in the range that match the filters.</param>
+public sealed record LlmsAnalyticsBotViewModel(
+    string BotName,
+    string Class,
+    long Hits);
+

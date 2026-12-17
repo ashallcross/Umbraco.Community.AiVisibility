@@ -36,26 +36,7 @@ internal sealed class DefaultAnalyticsReader : IAnalyticsReader
         int page,
         int pageSize)
     {
-        var sqlBuilder = new StringBuilder("WHERE createdUtc >= @0 AND createdUtc < @1");
-        var args = new List<object> { from, to };
-
-        if (filterClasses.Count > 0)
-        {
-            sqlBuilder.Append(" AND userAgentClass IN (");
-            for (var i = 0; i < filterClasses.Count; i++)
-            {
-                if (i > 0)
-                {
-                    sqlBuilder.Append(", ");
-                }
-
-                sqlBuilder.Append('@').Append(args.Count);
-                args.Add(filterClasses[i]);
-            }
-
-            sqlBuilder.Append(')');
-        }
-
+        var (sqlBuilder, args) = BuildWhere(from, to, filterClasses);
         sqlBuilder.Append(" ORDER BY createdUtc DESC, id DESC");
 
         using var scope = _scopeProvider.CreateScope(IsolationLevel.ReadCommitted);
@@ -99,5 +80,79 @@ internal sealed class DefaultAnalyticsReader : IAnalyticsReader
             ?? new AnalyticsSummaryRow();
         scope.Complete();
         return row;
+    }
+
+    public IReadOnlyList<AnalyticsTopPageRow> ReadTopPages(
+        DateTime from,
+        DateTime to,
+        IReadOnlyList<string> filterClasses,
+        string? botName,
+        int take)
+    {
+        var (where, args) = BuildWhere(from, to, filterClasses);
+        if (botName is not null)
+        {
+            where.Append(" AND botName = @").Append(args.Count);
+            args.Add(botName);
+        }
+
+        var sql =
+            "SELECT MIN(path) AS path, contentKey AS contentKey, culture AS culture, " +
+            "COUNT(*) AS hits, MAX(createdUtc) AS lastSeenUtc " +
+            "FROM " + TableName + " " + where + " " +
+            "GROUP BY contentKey, culture, CASE WHEN contentKey IS NULL THEN path ELSE '' END " +
+            "ORDER BY COUNT(*) DESC, MIN(path) ASC, culture ASC";
+
+        using var scope = _scopeProvider.CreateScope(IsolationLevel.ReadCommitted);
+        var rows = scope.Database.SkipTake<AnalyticsTopPageRow>(0, take, sql, args.ToArray());
+        scope.Complete();
+        return rows;
+    }
+
+    public IReadOnlyList<AnalyticsBotRow> ReadBots(
+        DateTime from,
+        DateTime to,
+        IReadOnlyList<string> filterClasses,
+        int take)
+    {
+        var (where, args) = BuildWhere(from, to, filterClasses);
+        var sql =
+            "SELECT botName AS botName, userAgentClass AS userAgentClass, COUNT(*) AS hits " +
+            "FROM " + TableName + " " + where + " AND botName IS NOT NULL " +
+            "GROUP BY botName, userAgentClass " +
+            "ORDER BY COUNT(*) DESC, botName ASC, userAgentClass ASC";
+
+        using var scope = _scopeProvider.CreateScope(IsolationLevel.ReadCommitted);
+        var rows = scope.Database.SkipTake<AnalyticsBotRow>(0, take, sql, args.ToArray());
+        scope.Complete();
+        return rows;
+    }
+
+    private static (StringBuilder Where, List<object> Args) BuildWhere(
+        DateTime from,
+        DateTime to,
+        IReadOnlyList<string> filterClasses)
+    {
+        var where = new StringBuilder("WHERE createdUtc >= @0 AND createdUtc < @1");
+        var args = new List<object> { from, to };
+
+        if (filterClasses.Count > 0)
+        {
+            where.Append(" AND userAgentClass IN (");
+            for (var i = 0; i < filterClasses.Count; i++)
+            {
+                if (i > 0)
+                {
+                    where.Append(", ");
+                }
+
+                where.Append('@').Append(args.Count);
+                args.Add(filterClasses[i]);
+            }
+
+            where.Append(')');
+        }
+
+        return (where, args);
     }
 }
