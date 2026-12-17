@@ -44,12 +44,14 @@ public sealed class LlmsFullTxtRequestedNotification : INotification
         string? culture,
         UserAgentClass userAgentClassification,
         string? referrerHost,
-        int bytesServed)
+        int bytesServed,
+        string? botName = null)
     {
         Hostname = hostname;
         Culture = culture;
         UserAgentClassification = userAgentClassification;
         ReferrerHost = referrerHost;
+        BotName = botName;
         BytesServed = bytesServed;
     }
 
@@ -79,6 +81,13 @@ public sealed class LlmsFullTxtRequestedNotification : INotification
     /// schemes (<c>file://</c>, <c>ftp://</c>) → <c>null</c>.
     /// </summary>
     public string? ReferrerHost { get; }
+
+    /// <summary>
+    /// Name of the crawler or AI tool that made the request (e.g.
+    /// <c>GPTBot</c>), or <c>null</c> when it isn't a known one. Always a token
+    /// from the package's own lists, never the raw User-Agent string.
+    /// </summary>
+    public string? BotName { get; }
 
     /// <summary>
     /// UTF-8 byte count of the manifest body actually written to the

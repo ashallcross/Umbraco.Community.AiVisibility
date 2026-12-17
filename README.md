@@ -126,7 +126,7 @@ The renderer is dual-strategy: `Auto` mode (the default) tries the in-process Ra
 
 ## Security & privacy notes
 
-- **PII discipline.** `aiVisibilityRequestLog` captures path, content key, culture, UA classification, and referrer host **only**. Never query strings, cookies, tokens, session IDs, or full referrer paths. Adopter handlers replacing `IRequestLog` (e.g. App Insights forwarding) are expected to honour the same discipline.
+- **PII discipline.** `aiVisibilityRequestLog` captures path, content key, culture, UA classification, known crawler name (for example `GPTBot`), and referrer host **only**. Never query strings, cookies, tokens, session IDs, or full referrer paths. Adopter handlers replacing `IRequestLog` (e.g. App Insights forwarding) are expected to honour the same discipline.
 - **Backoffice Management API** is behind Umbraco's standard authorisation policy — the dashboards' `/umbraco/management/api/v1/aivisibility/...` endpoints require the configured Section policy (default: Settings).
 - **SSRF defence** — the robots audit's HTTP fetcher refuses RFC1918 / loopback / link-local / cloud-metadata IPs and rejects 3xx redirects in-app to defend against redirect-based amplification.
 - **XSS defence** — the Health Check's HTML-rendered messages run every adopter-controlled value through `WebUtility.HtmlEncode`.

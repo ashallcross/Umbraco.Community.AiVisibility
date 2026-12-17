@@ -54,6 +54,40 @@ public class DefaultLlmsNotificationPublisherTests
     }
 
     [Test]
+    public async Task Publish_AllThreeNotifications_CarryBotName()
+    {
+        var classifier = Substitute.For<IUserAgentClassifier, IBotNameProvider>();
+        ((IBotNameProvider)classifier).IdentifyBot("GPTBot/1.2").Returns("GPTBot");
+        var publisher = new DefaultNotificationPublisher(
+            _aggregator, classifier, NullLogger<DefaultNotificationPublisher>.Instance);
+        var ctx = NewContext("GPTBot/1.2");
+
+        await publisher.PublishMarkdownPageAsync(ctx, "/about", Guid.NewGuid(), "en", CancellationToken.None);
+        await publisher.PublishLlmsTxtAsync(ctx, "example.com", "en", CancellationToken.None);
+        await publisher.PublishLlmsFullTxtAsync(ctx, "example.com", "en", 1, CancellationToken.None);
+
+        await _aggregator.Received(1).PublishAsync(
+            Arg.Is<MarkdownPageRequestedNotification>(n => n.BotName == "GPTBot"), Arg.Any<CancellationToken>());
+        await _aggregator.Received(1).PublishAsync(
+            Arg.Is<LlmsTxtRequestedNotification>(n => n.BotName == "GPTBot"), Arg.Any<CancellationToken>());
+        await _aggregator.Received(1).PublishAsync(
+            Arg.Is<LlmsFullTxtRequestedNotification>(n => n.BotName == "GPTBot"), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Publish_ClassifierWithoutBotNames_StillPublishes_WithNullBotName()
+    {
+        _classifier.Classify(Arg.Any<string?>()).Returns(UserAgentClass.AiTraining);
+
+        await _publisher.PublishLlmsTxtAsync(NewContext("GPTBot/1.2"), "example.com", "en", CancellationToken.None);
+
+        await _aggregator.Received(1).PublishAsync(
+            Arg.Is<LlmsTxtRequestedNotification>(n =>
+                n.UserAgentClassification == UserAgentClass.AiTraining && n.BotName == null),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task PublishLlmsTxtAsync_PublishesNotification()
     {
         _classifier.Classify(Arg.Any<string?>()).Returns(UserAgentClass.HumanBrowser);

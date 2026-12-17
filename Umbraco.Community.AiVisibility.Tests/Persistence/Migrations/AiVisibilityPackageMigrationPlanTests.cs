@@ -6,7 +6,7 @@ namespace Umbraco.Community.AiVisibility.Tests.Persistence.Migrations;
 public class AiVisibilityPackageMigrationPlanTests
 {
     [Test]
-    public void DefinePlan_StepsRunInShippedOrder_WithTabMoveLast()
+    public void DefinePlan_StepsRunInShippedOrder_WithBotNameColumnLast()
     {
         var plan = new AiVisibilityPackageMigrationPlan();
 
@@ -24,8 +24,9 @@ public class AiVisibilityPackageMigrationPlanTests
             typeof(AddRequestLogTable_1_0),
             typeof(RenameRequestLogTable_2_0),
             typeof(MoveExclusionGroupIntoTab_1_3),
+            typeof(AddBotNameColumn_1_6),
         }));
-        Assert.That(plan.FinalState, Is.EqualTo("7C2E9A41-5B3D-4E8F-A6C1-0D4B8F2E7A93").IgnoreCase);
+        Assert.That(plan.FinalState, Is.EqualTo("2D9F6B13-8E47-4C5A-B0D2-6A1C3E7F9B58").IgnoreCase);
         Assert.That(state, Is.EqualTo(plan.FinalState));
     }
 
@@ -51,6 +52,7 @@ public class AiVisibilityPackageMigrationPlanTests
             "9B3D7E4A-2C8F-4F1B-A5E0-7D9B2A6F1C8E",
             "4F3B2A8C-1D5E-4F7A-9B6C-8E0D2F4A6B1C",
             "7C2E9A41-5B3D-4E8F-A6C1-0D4B8F2E7A93",
+            "2D9F6B13-8E47-4C5A-B0D2-6A1C3E7F9B58",
         }));
     }
 }

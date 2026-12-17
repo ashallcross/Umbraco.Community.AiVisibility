@@ -21,6 +21,17 @@ public class DefaultUserAgentClassifierTests
         _classifier = new DefaultUserAgentClassifier(aiBotList);
     }
 
+    [TestCase("Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)", "GPTBot")]
+    [TestCase("chatgpt-user/1.0", "ChatGPT-User")]
+    [TestCase("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "Googlebot")]
+    [TestCase("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36", null)]
+    [TestCase("", null)]
+    [TestCase(null, null)]
+    public void IdentifyBot_ReturnsListedToken_NeverTheRawHeader(string? userAgent, string? expected)
+    {
+        Assert.That(_classifier.IdentifyBot(userAgent), Is.EqualTo(expected));
+    }
+
     [Test]
     public void Classify_GptBot_ReturnsAiTraining()
     {

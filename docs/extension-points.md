@@ -2,7 +2,7 @@
 
 This page is the canonical adopter reference for the package's three public notifications, two new extension-point interfaces, and the seams shipped in earlier releases — the canonical reference for **subscribing to events**, **overriding the default writer**, and **overriding UA classification**.
 
-> **PII discipline.** Notifications and the request-log table capture **path, content key, culture, UA classification, referrer host** ONLY. Never query strings, cookies, tokens, session IDs, or full referrer paths. Adopter handlers MUST honour the same discipline if they forward data to external sinks.
+> **PII discipline.** Notifications and the request-log table capture **path, content key, culture, UA classification, known crawler name, referrer host** ONLY. The crawler name is a token from the package's own lists (for example `GPTBot`), never the raw User-Agent string. Never query strings, cookies, tokens, session IDs, or full referrer paths. Adopter handlers MUST honour the same discipline if they forward data to external sinks.
 
 ---
 
@@ -12,9 +12,9 @@ The package publishes one notification per successful (200) response across the 
 
 | Notification | Fires from | Payload |
 |---|---|---|
-| `MarkdownPageRequestedNotification` | `MarkdownController.Render` (`.md` route) + `AcceptHeaderNegotiationMiddleware` (Accept-negotiated path) | `Path`, `ContentKey`, `Culture`, `UserAgentClassification`, `ReferrerHost` |
-| `LlmsTxtRequestedNotification` | `LlmsTxtController.Render` | `Hostname`, `Culture`, `UserAgentClassification`, `ReferrerHost` |
-| `LlmsFullTxtRequestedNotification` | `LlmsFullTxtController.Render` | `Hostname`, `Culture`, `UserAgentClassification`, `ReferrerHost`, `BytesServed` |
+| `MarkdownPageRequestedNotification` | `MarkdownController.Render` (`.md` route) + `AcceptHeaderNegotiationMiddleware` (Accept-negotiated path) | `Path`, `ContentKey`, `Culture`, `UserAgentClassification`, `ReferrerHost`, `BotName` |
+| `LlmsTxtRequestedNotification` | `LlmsTxtController.Render` | `Hostname`, `Culture`, `UserAgentClassification`, `ReferrerHost`, `BotName` |
+| `LlmsFullTxtRequestedNotification` | `LlmsFullTxtController.Render` | `Hostname`, `Culture`, `UserAgentClassification`, `ReferrerHost`, `BytesServed`, `BotName` |
 
 All three classes are sealed POCO records (get-only properties, all-args ctor). All three implement `Umbraco.Cms.Core.Notifications.INotification` and are dispatched via Umbraco's `IEventAggregator` in fire-and-forget mode (`PublishAsync`). **Skipped on 304 / 404 / 500.**
 
@@ -172,6 +172,12 @@ public sealed class CustomClassifier : IUserAgentClassifier
 
 services.AddSingleton<IUserAgentClassifier, CustomClassifier>();
 ```
+
+### Naming the crawler
+
+A classifier can also implement `IBotNameProvider`. Its `IdentifyBot(userAgent)` returns the name stored in the `botName` column and shown in the AI Traffic dashboard. The default classifier implements it and returns the matched token, for example `GPTBot`, `ClaudeBot` or `Googlebot`, and `null` for browsers and unknown clients.
+
+The interface is optional: a custom classifier without it keeps working and logs no name. To log one, implement it on your classifier and return a fixed token. **Never return the raw User-Agent string**: the value is stored in the database.
 
 > The `IUserAgentClassifier` Singleton requirement is **not** composer-time enforced (unlike `IRequestLog`). The DI gate's `ValidateScopes = true` catches captive-dep misuse at boot.
 

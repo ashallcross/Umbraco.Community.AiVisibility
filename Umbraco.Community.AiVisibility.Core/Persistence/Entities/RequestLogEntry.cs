@@ -21,7 +21,7 @@ namespace Umbraco.Community.AiVisibility.Persistence.Entities;
 /// </para>
 /// <para>
 /// <b>PII discipline (NFR11):</b> the columns capture path / content key /
-/// culture / UA classification / referrer host ONLY. Cookies, tokens,
+/// culture / UA classification / known crawler name / referrer host ONLY. Cookies, tokens,
 /// session IDs, query strings, full referrer paths are NEVER persisted.
 /// </para>
 /// </remarks>
@@ -75,4 +75,20 @@ public sealed class RequestLogEntry
     [Length(256)]
     [NullSetting(NullSetting = NullSettings.Null)]
     public string? ReferrerHost { get; set; }
+
+#if NET10_0
+    internal const int BotNameMaxLength = 128;
+
+    /// <summary>
+    /// Known crawler or AI tool that made the request (e.g. <c>"GPTBot"</c>),
+    /// from <see cref="IBotNameProvider.IdentifyBot"/>. <c>null</c> for
+    /// browsers, unknown clients and rows written before the column existed.
+    /// Added by <see cref="Migrations.AddBotNameColumn_1_6"/>; not on the
+    /// frozen v13 package, whose migration plan never adds the column.
+    /// </summary>
+    [Column("botName")]
+    [Length(BotNameMaxLength)]
+    [NullSetting(NullSetting = NullSettings.Null)]
+    public string? BotName { get; set; }
+#endif
 }

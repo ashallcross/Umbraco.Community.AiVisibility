@@ -43,13 +43,14 @@ public sealed class DefaultNotificationPublisher : INotificationPublisher
         return PublishSafely(
             () =>
             {
-                var (uaClass, referrerHost) = ExtractRequestSignals(context);
+                var (uaClass, referrerHost, botName) = ExtractRequestSignals(context);
                 return new MarkdownPageRequestedNotification(
                     path: canonicalPath,
                     contentKey: contentKey,
                     culture: culture,
                     userAgentClassification: uaClass,
-                    referrerHost: referrerHost);
+                    referrerHost: referrerHost,
+                    botName: botName);
             },
             canonicalPath,
             cancellationToken);
@@ -64,12 +65,13 @@ public sealed class DefaultNotificationPublisher : INotificationPublisher
         return PublishSafely(
             () =>
             {
-                var (uaClass, referrerHost) = ExtractRequestSignals(context);
+                var (uaClass, referrerHost, botName) = ExtractRequestSignals(context);
                 return new LlmsTxtRequestedNotification(
                     hostname: hostname,
                     culture: culture,
                     userAgentClassification: uaClass,
-                    referrerHost: referrerHost);
+                    referrerHost: referrerHost,
+                    botName: botName);
             },
             "/llms.txt",
             cancellationToken);
@@ -85,25 +87,27 @@ public sealed class DefaultNotificationPublisher : INotificationPublisher
         return PublishSafely(
             () =>
             {
-                var (uaClass, referrerHost) = ExtractRequestSignals(context);
+                var (uaClass, referrerHost, botName) = ExtractRequestSignals(context);
                 return new LlmsFullTxtRequestedNotification(
                     hostname: hostname,
                     culture: culture,
                     userAgentClassification: uaClass,
                     referrerHost: referrerHost,
-                    bytesServed: bytesServed);
+                    bytesServed: bytesServed,
+                    botName: botName);
             },
             "/llms-full.txt",
             cancellationToken);
     }
 
-    private (UserAgentClass UaClass, string? ReferrerHost) ExtractRequestSignals(HttpContext context)
+    private (UserAgentClass UaClass, string? ReferrerHost, string? BotName) ExtractRequestSignals(HttpContext context)
     {
         var headers = context.Request.Headers;
         var uaHeader = headers.UserAgent.ToString();
         var uaClass = _classifier.Classify(uaHeader);
         var referrerHost = ExtractReferrerHost(headers.Referer.ToString());
-        return (uaClass, referrerHost);
+        var botName = (_classifier as IBotNameProvider)?.IdentifyBot(uaHeader);
+        return (uaClass, referrerHost, botName);
     }
 
     /// <summary>
