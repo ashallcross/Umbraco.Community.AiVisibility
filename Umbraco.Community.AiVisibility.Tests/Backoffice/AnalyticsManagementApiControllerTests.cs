@@ -478,6 +478,99 @@ public class AnalyticsManagementApiControllerTests
         });
     }
 
+    // ─────────── Top pages + bots ───────────
+
+    [Test]
+    public void GetTopPages_PassesFiltersToReader_AndMapsRows()
+    {
+        var key = Guid.NewGuid();
+        var reader = Substitute.For<IAnalyticsReader>();
+        reader.ReadTopPages(
+                Arg.Any<DateTime>(),
+                Arg.Any<DateTime>(),
+                Arg.Is<IReadOnlyList<string>>(c => c.Count == 1 && c[0] == "AiTraining"),
+                "GPTBot",
+                5)
+            .Returns(new List<AnalyticsTopPageRow>
+            {
+                new() { Path = "/about", ContentKey = key, Culture = "en-gb", Hits = 7, LastSeenUtc = FixedNowUtc },
+            });
+        var (controller, _, _) = NewController(reader: reader);
+
+        var result = controller.GetTopPages(null, null, new[] { "aitraining" }, " GPTBot ", 5, CancellationToken.None);
+
+        var body = (result as OkObjectResult)?.Value as LlmsAnalyticsTopPageViewModel[];
+        Assert.That(body, Is.EqualTo(new[]
+        {
+            new LlmsAnalyticsTopPageViewModel("/about", key, "en-gb", 7, FixedNowUtc),
+        }));
+    }
+
+    [TestCase(null, 20)]
+    [TestCase(0, 1)]
+    [TestCase(100_000, 200)]
+    public void GetTopPages_Take_DefaultsAndClampsToMaxPageSize(int? take, int expected)
+    {
+        var (controller, reader, _) = NewController();
+
+        controller.GetTopPages(null, null, null, null, take, CancellationToken.None);
+
+        reader.Received(1).ReadTopPages(
+            Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<IReadOnlyList<string>>(), null, expected);
+    }
+
+    [Test]
+    public void GetBots_MapsRows()
+    {
+        var reader = Substitute.For<IAnalyticsReader>();
+        reader.ReadBots(Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<IReadOnlyList<string>>(), 20)
+            .Returns(new List<AnalyticsBotRow>
+            {
+                new() { BotName = "ClaudeBot", UserAgentClass = "AiTraining", Hits = 3 },
+            });
+        var (controller, _, _) = NewController(reader: reader);
+
+        var result = controller.GetBots(null, null, null, null, CancellationToken.None);
+
+        var body = (result as OkObjectResult)?.Value as LlmsAnalyticsBotViewModel[];
+        Assert.That(body, Is.EqualTo(new[] { new LlmsAnalyticsBotViewModel("ClaudeBot", "AiTraining", 3) }));
+    }
+
+    [Test]
+    public void TopPagesAndBots_InvalidClass_Return400()
+    {
+        var (controller, _, _) = NewController();
+
+        var pages = controller.GetTopPages(null, null, new[] { "nope" }, null, null, CancellationToken.None);
+        var bots = controller.GetBots(null, null, new[] { "nope" }, null, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((pages as ObjectResult)?.StatusCode, Is.EqualTo(400));
+            Assert.That((bots as ObjectResult)?.StatusCode, Is.EqualTo(400));
+        });
+    }
+
+    [Test]
+    public void TopPagesAndBots_ReaderThrows_Return503()
+    {
+        var reader = Substitute.For<IAnalyticsReader>();
+        reader.ReadTopPages(default, default, default!, default, default)
+            .ReturnsForAnyArgs(_ => throw new InvalidOperationException("simulated DB failure"));
+        reader.ReadBots(default, default, default!, default)
+            .ReturnsForAnyArgs(_ => throw new InvalidOperationException("simulated DB failure"));
+        var (controller, _, _) = NewController(reader: reader);
+
+        var pages = controller.GetTopPages(null, null, null, null, null, CancellationToken.None);
+        var bots = controller.GetBots(null, null, null, null, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((pages as ObjectResult)?.StatusCode, Is.EqualTo(503));
+            Assert.That((bots as ObjectResult)?.StatusCode, Is.EqualTo(503));
+        });
+    }
+
     // ─────────── 6. GetSummary (2 tests — AC4) ───────────
 
     [Test]

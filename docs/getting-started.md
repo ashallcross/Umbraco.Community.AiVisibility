@@ -44,6 +44,8 @@ The **Settings → AI Visibility** tile is where you tune the package without ed
 The **Settings → AI Traffic** tile (second tile under Settings) shows every AI / human / crawler hit by classification. Read-only — there's nothing to configure here, you're just observing.
 
 - **Columns** — timestamp, URL path, content key (short form), culture, UA classification chip, bot name (for example `GPTBot`; a dash for browsers, unknown clients and requests logged before the column existed), referrer host. No query strings, no cookies, no full referrer paths (the package's PII discipline).
+- **Top pages** — the 20 most requested pages for the selected dates and classifications. Requests for a page's `.md` URL and `Accept: text/markdown` requests for the page count together.
+- **Bots** — hits per known crawler or AI tool. Select one to see only its pages under Top pages; select it again to clear it.
 - **Filtering** — pick a date range and tick / untick UA classification chips at the top. Filters apply live; reload happens automatically.
 - **Chip colour meanings** — blue (primary) for AI training / search / user-triggered hits, green (positive) for human browsers, amber (warning) for AI deprecated tokens, default grey for crawler-other and unknown UAs.
 - **Empty state** — if you see "No requests in this range," the package is logging but no AI traffic has hit your site yet in the date range. The empty-state hint reminds you of the configured retention period (default 90 days) so you don't expect older history that's already been purged.
@@ -696,7 +698,7 @@ From v0.10, the Backoffice **Settings** section adds a second tile: **AI Traffic
 - **Empty state** — when zero rows match the current filter, the dashboard surfaces "No AI traffic recorded yet for this filter. The package is logging — check back later." plus an additional retention-aware hint when the range is older than `AiVisibility:LogRetention:DurationDays`.
 - **Permissions** — the dashboard mounts under `Umb.Section.Settings`. Editors without Settings-section access do not see the tile; direct API calls return HTTP 403.
 
-The dashboard reads via four `Management API` operations under `/umbraco/management/api/v1/aivisibility/analytics/`: `requests` (paginated rows), `classifications` (chip source), `summary` (header total + first/last seen), `retention` (one-shot `DurationDays` lookup). All require bearer-token auth via the standard `UMB_AUTH_CONTEXT.getOpenApiConfiguration()` pattern.
+The dashboard reads via six `Management API` operations under `/umbraco/management/api/v1/aivisibility/analytics/`: `requests` (paginated rows), `classifications` (chip source), `summary` (header total + first/last seen), `top-pages` (hits per page; optional `bot` and `take`), `bots` (hits per known crawler or AI tool; optional `take`), `retention` (one-shot `DurationDays` lookup). All require bearer-token auth via the standard `UMB_AUTH_CONTEXT.getOpenApiConfiguration()` pattern.
 
 ### Configuration keys reference
 

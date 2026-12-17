@@ -26,7 +26,7 @@ namespace Umbraco.Community.AiVisibility.Persistence;
 /// <see langword="internal"/> — adopter substitutions cannot delegate to it.
 /// </para>
 /// <para>
-/// All three methods open an Infrastructure-flavour
+/// All methods open an Infrastructure-flavour
 /// <see cref="Umbraco.Cms.Infrastructure.Scoping.IScopeProvider"/> scope
 /// at <see cref="System.Data.IsolationLevel.ReadCommitted"/> for stable
 /// reads against concurrent inserts from Story 5.1's drainer.
@@ -62,6 +62,26 @@ public interface IAnalyticsReader
     /// <c>null</c>.
     /// </summary>
     AnalyticsSummaryRow ReadSummary(DateTime from, DateTime to);
+
+    /// <summary>
+    /// Most requested pages in the range, most hits first. Rows are grouped by
+    /// content key and culture, so the <c>.md</c> and <c>Accept</c>-negotiated
+    /// requests for one page count together. The manifests have no content key
+    /// and are grouped by path.
+    /// </summary>
+    IReadOnlyList<AnalyticsTopPageRow> ReadTopPages(
+        DateTime from,
+        DateTime to,
+        IReadOnlyList<string> filterClasses,
+        string? botName,
+        int take);
+
+    /// <summary>Hits per known crawler or AI tool in the range, most hits first.</summary>
+    IReadOnlyList<AnalyticsBotRow> ReadBots(
+        DateTime from,
+        DateTime to,
+        IReadOnlyList<string> filterClasses,
+        int take);
 }
 
 // Note: AnalyticsClassificationRow + AnalyticsSummaryRow live in

@@ -57,6 +57,20 @@ interface AnalyticsSummaryViewModel {
   rangeTo: string;
 }
 
+interface AnalyticsTopPageViewModel {
+  path: string;
+  contentKey: string | null;
+  culture: string;
+  hits: number;
+  lastSeenUtc: string;
+}
+
+interface AnalyticsBotViewModel {
+  botName: string;
+  class: string;
+  hits: number;
+}
+
 interface AnalyticsRetentionViewModel {
   durationDays: number;
 }
@@ -74,6 +88,8 @@ type DashboardState =
       requests: AnalyticsRequestPageViewModel;
       classifications: AnalyticsClassificationViewModel[];
       summary: AnalyticsSummaryViewModel;
+      topPages: AnalyticsTopPageViewModel[];
+      bots: AnalyticsBotViewModel[];
     }
   | { kind: "error"; message: string }
   | { kind: "auth-error" };
@@ -82,6 +98,7 @@ interface FilterState {
   fromDate: string;       // YYYY-MM-DD (input value)
   toDate: string;         // YYYY-MM-DD (input value, exclusive upper bound)
   selectedClasses: Set<string>;
+  selectedBot: string | null;  // narrows the Top pages table only
   page: number;
   pageSize: number;
 }
@@ -89,6 +106,8 @@ interface FilterState {
 const REQUESTS_PATH = "/umbraco/management/api/v1/aivisibility/analytics/requests";
 const CLASSIFICATIONS_PATH = "/umbraco/management/api/v1/aivisibility/analytics/classifications";
 const SUMMARY_PATH = "/umbraco/management/api/v1/aivisibility/analytics/summary";
+const TOP_PAGES_PATH = "/umbraco/management/api/v1/aivisibility/analytics/top-pages";
+const BOTS_PATH = "/umbraco/management/api/v1/aivisibility/analytics/bots";
 const RETENTION_PATH = "/umbraco/management/api/v1/aivisibility/analytics/retention";
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -160,6 +179,7 @@ export class AiVisibilityAiTrafficDashboardElement
       fromDate: sevenDaysAgo.toISOString().slice(0, 10),
       toDate: tomorrow.toISOString().slice(0, 10),
       selectedClasses: new Set<string>(),
+      selectedBot: null,
       page: 1,
       pageSize: DEFAULT_PAGE_SIZE,
     };
@@ -188,6 +208,13 @@ export class AiVisibilityAiTrafficDashboardElement
     return `?${params.toString()}`;
   }
 
+  #buildReportQuerystring(includeBot: boolean): string {
+    const params = new URLSearchParams(this.#buildQuerystring(false));
+    for (const c of this._filter.selectedClasses) params.append("class", c);
+    if (includeBot && this._filter.selectedBot) params.append("bot", this._filter.selectedBot);
+    return `?${params.toString()}`;
+  }
+
   async #fetchRetention(): Promise<void> {
     try {
       const ac = new AbortController();
@@ -212,10 +239,12 @@ export class AiVisibilityAiTrafficDashboardElement
     const rangeQs = this.#buildQuerystring(false);
 
     try {
-      const [requestsRes, classRes, summaryRes] = await Promise.all([
+      const [requestsRes, classRes, summaryRes, topPagesRes, botsRes] = await Promise.all([
         this.#authedFetch(`${REQUESTS_PATH}${requestsQs}`, ac.signal),
         this.#authedFetch(`${CLASSIFICATIONS_PATH}${rangeQs}`, ac.signal),
         this.#authedFetch(`${SUMMARY_PATH}${rangeQs}`, ac.signal),
+        this.#authedFetch(`${TOP_PAGES_PATH}${this.#buildReportQuerystring(true)}`, ac.signal),
+        this.#authedFetch(`${BOTS_PATH}${this.#buildReportQuerystring(false)}`, ac.signal),
       ]);
 
       if (ac.signal.aborted) return;
@@ -242,12 +271,22 @@ export class AiVisibilityAiTrafficDashboardElement
         return;
       }
 
+      for (const res of [topPagesRes, botsRes]) {
+        if (!res.ok) {
+          this._state = { kind: "error", message: await this.#extractProblemMessage(res) };
+          return;
+        }
+      }
+
       const requests = (await requestsRes.json()) as AnalyticsRequestPageViewModel;
       const classifications = (await classRes.json()) as AnalyticsClassificationViewModel[];
       const summary = (await summaryRes.json()) as AnalyticsSummaryViewModel;
 
       this._lastClassifications = classifications;
-      this._state = { kind: "ready", requests, classifications, summary };
+      const topPages = (await topPagesRes.json()) as AnalyticsTopPageViewModel[];
+      const bots = (await botsRes.json()) as AnalyticsBotViewModel[];
+
+      this._state = { kind: "ready", requests, classifications, summary, topPages, bots };
 
       // Echo server's effective range back into the From input so the editor
       // sees the post-clamp value (Implementation Notes line 935).
@@ -279,13 +318,13 @@ export class AiVisibilityAiTrafficDashboardElement
 
   #onFromDateChange(e: Event) {
     const value = (e.target as HTMLInputElement).value;
-    this._filter = { ...this._filter, fromDate: value, page: 1 };
+    this._filter = { ...this._filter, fromDate: value, selectedBot: null, page: 1 };
     this.#validateDateRangeAndRefresh();
   }
 
   #onToDateChange(e: Event) {
     const value = (e.target as HTMLInputElement).value;
-    this._filter = { ...this._filter, toDate: value, page: 1 };
+    this._filter = { ...this._filter, toDate: value, selectedBot: null, page: 1 };
     this.#validateDateRangeAndRefresh();
   }
 
@@ -307,7 +346,13 @@ export class AiVisibilityAiTrafficDashboardElement
     } else {
       next.add(className);
     }
-    this._filter = { ...this._filter, selectedClasses: next, page: 1 };
+    this._filter = { ...this._filter, selectedClasses: next, selectedBot: null, page: 1 };
+    void this.#refresh();
+  }
+
+  #toggleBot(botName: string) {
+    const selectedBot = this._filter.selectedBot === botName ? null : botName;
+    this._filter = { ...this._filter, selectedBot };
     void this.#refresh();
   }
 
@@ -400,6 +445,74 @@ export class AiVisibilityAiTrafficDashboardElement
           `;
         })}
       </div>
+    `;
+  }
+
+  #renderReports() {
+    if (this._state.kind !== "ready" || this._state.requests.total === 0) return nothing;
+    const { topPages, bots } = this._state;
+    const selectedBot = this._filter.selectedBot;
+    return html`
+      <div class="reports">
+        <section aria-labelledby="aiv-top-pages">
+          <h3 id="aiv-top-pages">Top pages${selectedBot ? ` requested by ${selectedBot}` : ""}</h3>
+          ${topPages.length === 0
+            ? html`<p class="muted">No pages for this filter.</p>`
+            : html`
+                <uui-table aria-label="Top pages">
+                  <uui-table-head>
+                    <uui-table-head-cell>Path</uui-table-head-cell>
+                    <uui-table-head-cell>Culture</uui-table-head-cell>
+                    <uui-table-head-cell>Hits</uui-table-head-cell>
+                    <uui-table-head-cell>Last request</uui-table-head-cell>
+                  </uui-table-head>
+                  ${topPages.map(
+                    (p) => html`
+                      <uui-table-row>
+                        <uui-table-cell class="path">${p.path}</uui-table-cell>
+                        <uui-table-cell>${p.culture || "—"}</uui-table-cell>
+                        <uui-table-cell>${p.hits.toLocaleString()}</uui-table-cell>
+                        <uui-table-cell>${new Date(p.lastSeenUtc).toLocaleString()}</uui-table-cell>
+                      </uui-table-row>
+                    `,
+                  )}
+                </uui-table>
+              `}
+        </section>
+        <section aria-labelledby="aiv-bots">
+          <h3 id="aiv-bots">Bots</h3>
+          ${bots.length === 0
+            ? html`<p class="muted">No known bots for this filter.</p>`
+            : html`
+                <uui-table aria-label="Hits by bot">
+                  <uui-table-head>
+                    <uui-table-head-cell>Bot</uui-table-head-cell>
+                    <uui-table-head-cell>UA Class</uui-table-head-cell>
+                    <uui-table-head-cell>Hits</uui-table-head-cell>
+                  </uui-table-head>
+                  ${bots.map(
+                    (b) => html`
+                      <uui-table-row>
+                        <uui-table-cell>
+                          <uui-button
+                            compact
+                            look=${selectedBot === b.botName ? "primary" : "outline"}
+                            label=${`Show top pages for ${b.botName}`}
+                            aria-pressed=${selectedBot === b.botName ? "true" : "false"}
+                            @click=${() => this.#toggleBot(b.botName)}
+                            >${b.botName}</uui-button
+                          >
+                        </uui-table-cell>
+                        <uui-table-cell>${b.class}</uui-table-cell>
+                        <uui-table-cell>${b.hits.toLocaleString()}</uui-table-cell>
+                      </uui-table-row>
+                    `,
+                  )}
+                </uui-table>
+              `}
+        </section>
+      </div>
+      <h3>Requests</h3>
     `;
   }
 
@@ -513,6 +626,7 @@ export class AiVisibilityAiTrafficDashboardElement
               </div>
             `
           : nothing}
+        ${this.#renderReports()}
         ${this.#renderTable()}
       </uui-box>
     `;
@@ -560,6 +674,18 @@ export class AiVisibilityAiTrafficDashboardElement
       }
       .chip {
         cursor: pointer;
+      }
+      .reports {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: var(--uui-size-space-5, 18px);
+        margin-bottom: var(--uui-size-space-5, 18px);
+      }
+      .path {
+        overflow-wrap: anywhere;
+      }
+      p.muted {
+        color: var(--uui-color-text-alt, #6c7077);
       }
       .empty-state {
         padding: var(--uui-size-space-6, 24px);

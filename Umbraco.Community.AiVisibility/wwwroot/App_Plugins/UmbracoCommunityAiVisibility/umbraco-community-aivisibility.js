@@ -21,7 +21,7 @@ const i = [
     type: "dashboard",
     alias: "AiVisibility.Dashboard.AiTraffic",
     name: "AI Visibility AI Traffic Dashboard",
-    element: () => import("./aiv-ai-traffic-dashboard.element-Ip69bSqO.js"),
+    element: () => import("./aiv-ai-traffic-dashboard.element-SLjvONuU.js"),
     weight: 90,
     meta: {
       label: "AI Traffic",
