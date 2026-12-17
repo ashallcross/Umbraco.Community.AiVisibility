@@ -71,5 +71,7 @@ public sealed class AiVisibilityPackageMigrationPlan : PackageMigrationPlan
             // new-named table via the entity's [TableName] binding).
             .To<RenameRequestLogTable_2_0>("4F3B2A8C-1D5E-4F7A-9B6C-8E0D2F4A6B1C")
             // Nest the exclusion composition's group inside an "AI Visibility" tab.
-            .To<MoveExclusionGroupIntoTab_1_3>("7C2E9A41-5B3D-4E8F-A6C1-0D4B8F2E7A93");
+            .To<MoveExclusionGroupIntoTab_1_3>("7C2E9A41-5B3D-4E8F-A6C1-0D4B8F2E7A93")
+            // Record which crawler or AI tool made each logged request.
+            .To<AddBotNameColumn_1_6>("2D9F6B13-8E47-4C5A-B0D2-6A1C3E7F9B58");
 }

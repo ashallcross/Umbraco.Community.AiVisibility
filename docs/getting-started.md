@@ -43,7 +43,7 @@ The **Settings → AI Visibility** tile is where you tune the package without ed
 
 The **Settings → AI Traffic** tile (second tile under Settings) shows every AI / human / crawler hit by classification. Read-only — there's nothing to configure here, you're just observing.
 
-- **Columns** — timestamp, URL path, content key (short form), culture, UA classification chip, referrer host. No query strings, no cookies, no full referrer paths (the package's PII discipline).
+- **Columns** — timestamp, URL path, content key (short form), culture, UA classification chip, bot name (for example `GPTBot`; a dash for browsers, unknown clients and requests logged before the column existed), referrer host. No query strings, no cookies, no full referrer paths (the package's PII discipline).
 - **Filtering** — pick a date range and tick / untick UA classification chips at the top. Filters apply live; reload happens automatically.
 - **Chip colour meanings** — blue (primary) for AI training / search / user-triggered hits, green (positive) for human browsers, amber (warning) for AI deprecated tokens, default grey for crawler-other and unknown UAs.
 - **Empty state** — if you see "No requests in this range," the package is logging but no AI traffic has hit your site yet in the date range. The empty-state hint reminds you of the configured retention period (default 90 days) so you don't expect older history that's already been purged.
@@ -679,7 +679,7 @@ From v0.9, every successful Markdown / `/llms.txt` / `/llms-full.txt` response p
 
 ### PII discipline
 
-The notification payloads + the `aiVisibilityRequestLog` columns capture **path, content key, culture, UA classification, referrer host** ONLY. Never query strings, cookies, tokens, session IDs, or full referrer paths. Adopter handlers MUST honour the same discipline if they forward data to external sinks.
+The notification payloads + the `aiVisibilityRequestLog` columns capture **path, content key, culture, UA classification, known crawler name, referrer host** ONLY. Never query strings, cookies, tokens, session IDs, or full referrer paths. Adopter handlers MUST honour the same discipline if they forward data to external sinks.
 
 ## Upgrading from v0.8 to v0.9
 

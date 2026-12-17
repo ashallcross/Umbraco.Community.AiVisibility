@@ -76,6 +76,9 @@ public sealed class DefaultRequestLogHandler :
             Culture = notification.Culture ?? string.Empty,
             UserAgentClass = notification.UserAgentClassification.ToString(),
             ReferrerHost = notification.ReferrerHost,
+#if NET10_0
+            BotName = NormaliseBotName(notification.BotName),
+#endif
         }, cancellationToken);
     }
 
@@ -94,6 +97,9 @@ public sealed class DefaultRequestLogHandler :
             Culture = notification.Culture ?? string.Empty,
             UserAgentClass = notification.UserAgentClassification.ToString(),
             ReferrerHost = notification.ReferrerHost,
+#if NET10_0
+            BotName = NormaliseBotName(notification.BotName),
+#endif
         }, cancellationToken);
     }
 
@@ -116,8 +122,26 @@ public sealed class DefaultRequestLogHandler :
             Culture = notification.Culture ?? string.Empty,
             UserAgentClass = notification.UserAgentClassification.ToString(),
             ReferrerHost = notification.ReferrerHost,
+#if NET10_0
+            BotName = NormaliseBotName(notification.BotName),
+#endif
         }, cancellationToken);
     }
+
+#if NET10_0
+    private static string? NormaliseBotName(string? botName)
+    {
+        if (string.IsNullOrWhiteSpace(botName))
+        {
+            return null;
+        }
+
+        var trimmed = botName.Trim();
+        return trimmed.Length <= RequestLogEntry.BotNameMaxLength
+            ? trimmed
+            : trimmed[..RequestLogEntry.BotNameMaxLength];
+    }
+#endif
 
     private bool IsEnabled() => _settings.CurrentValue.RequestLog.Enabled;
 

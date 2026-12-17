@@ -30,8 +30,8 @@ namespace Umbraco.Community.AiVisibility.Notifications;
 /// the payload carries ONLY <see cref="Path"/> (canonical, query-string-stripped),
 /// <see cref="ContentKey"/>, <see cref="Culture"/>,
 /// <see cref="UserAgentClassification"/> (a coarse enum value — never the
-/// raw UA string), and <see cref="ReferrerHost"/> (host segment only — never
-/// path / query / fragment). Cookies, tokens, session IDs, and full
+/// raw UA string), <see cref="ReferrerHost"/> (host segment only — never
+/// path / query / fragment), and <see cref="BotName"/> (a known crawler token). Cookies, tokens, session IDs, and full
 /// referrer URLs are never captured.
 /// </para>
 /// </remarks>
@@ -42,13 +42,15 @@ public sealed class MarkdownPageRequestedNotification : INotification
         Guid contentKey,
         string? culture,
         UserAgentClass userAgentClassification,
-        string? referrerHost)
+        string? referrerHost,
+        string? botName = null)
     {
         Path = path;
         ContentKey = contentKey;
         Culture = culture;
         UserAgentClassification = userAgentClassification;
         ReferrerHost = referrerHost;
+        BotName = botName;
     }
 
     /// <summary>
@@ -82,4 +84,11 @@ public sealed class MarkdownPageRequestedNotification : INotification
     /// Never carries the full referrer URL.
     /// </summary>
     public string? ReferrerHost { get; }
+
+    /// <summary>
+    /// Name of the crawler or AI tool that made the request (e.g.
+    /// <c>GPTBot</c>), or <c>null</c> when it isn't a known one. Always a token
+    /// from the package's own lists, never the raw User-Agent string.
+    /// </summary>
+    public string? BotName { get; }
 }

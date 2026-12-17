@@ -54,6 +54,45 @@ public class DefaultLlmsRequestLogHandlerTests
     }
 
     [Test]
+    public async Task HandleAsync_AllThreeNotifications_StoreBotName()
+    {
+        await _handler.HandleAsync(new MarkdownPageRequestedNotification(
+            "/about", Guid.NewGuid(), "en", UserAgentClass.AiTraining, null, "GPTBot"), CancellationToken.None);
+        await _handler.HandleAsync(new LlmsTxtRequestedNotification(
+            "example.com", "en", UserAgentClass.AiTraining, null, "GPTBot"), CancellationToken.None);
+        await _handler.HandleAsync(new LlmsFullTxtRequestedNotification(
+            "example.com", "en", UserAgentClass.AiTraining, null, 1, "GPTBot"), CancellationToken.None);
+
+        await _requestLog.Received(3).EnqueueAsync(
+            Arg.Is<RequestLogEntry>(e => e.BotName == "GPTBot"), Arg.Any<CancellationToken>());
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase(null)]
+    public async Task HandleAsync_NoBotName_StoresNull(string? botName)
+    {
+        await _handler.HandleAsync(new LlmsTxtRequestedNotification(
+            "example.com", "en", UserAgentClass.HumanBrowser, null, botName), CancellationToken.None);
+
+        await _requestLog.Received(1).EnqueueAsync(
+            Arg.Is<RequestLogEntry>(e => e.BotName == null), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task HandleAsync_BotNameLongerThanColumn_IsTruncated()
+    {
+        // A custom IUserAgentClassifier can return any string. An over-long one
+        // must not fail the insert, which would drop the whole batch.
+        await _handler.HandleAsync(new LlmsTxtRequestedNotification(
+            "example.com", "en", UserAgentClass.AiTraining, null, new string('x', 500)), CancellationToken.None);
+
+        await _requestLog.Received(1).EnqueueAsync(
+            Arg.Is<RequestLogEntry>(e => e.BotName!.Length == RequestLogEntry.BotNameMaxLength),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task HandleAsync_LlmsTxtNotification_PathIsLlmsTxt_ContentKeyIsNull()
     {
         var n = new LlmsTxtRequestedNotification(

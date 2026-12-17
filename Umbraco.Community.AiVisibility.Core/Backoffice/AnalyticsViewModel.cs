@@ -13,6 +13,7 @@ namespace Umbraco.Community.AiVisibility.Backoffice;
 /// <param name="Culture">Effective culture (BCP-47); empty string when unresolved (Story 5.1 AC4).</param>
 /// <param name="UserAgentClass">Story 5.1 <see cref="Persistence.UserAgentClass"/> enum NAME (e.g. <c>"AiTraining"</c>).</param>
 /// <param name="ReferrerHost">Host segment of the <c>Referer</c> header; never the path / query / fragment.</param>
+/// <param name="BotName">Known crawler or AI tool name (e.g. <c>"GPTBot"</c>); <c>null</c> when there is none.</param>
 public sealed record LlmsAnalyticsRequestViewModel(
     long Id,
     DateTime CreatedUtc,
@@ -20,7 +21,8 @@ public sealed record LlmsAnalyticsRequestViewModel(
     Guid? ContentKey,
     string Culture,
     string UserAgentClass,
-    string? ReferrerHost);
+    string? ReferrerHost,
+    string? BotName = null);
 
 /// <summary>
 /// Story 5.2 — paginated wrapper around <see cref="AnalyticsRequestViewModel"/>.

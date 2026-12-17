@@ -30,6 +30,7 @@ interface AnalyticsRequestViewModel {
   culture: string;
   userAgentClass: string;      // UserAgentClass enum NAME
   referrerHost: string | null;
+  botName: string | null;      // known crawler / AI tool, e.g. "GPTBot"
 }
 
 interface AnalyticsRequestPageViewModel {
@@ -436,6 +437,7 @@ export class AiVisibilityAiTrafficDashboardElement
           <uui-table-head-cell>Content Key</uui-table-head-cell>
           <uui-table-head-cell>Culture</uui-table-head-cell>
           <uui-table-head-cell>UA Class</uui-table-head-cell>
+          <uui-table-head-cell>Bot</uui-table-head-cell>
           <uui-table-head-cell>Referrer</uui-table-head-cell>
         </uui-table-head>
         ${requests.items.map((r) => {
@@ -453,6 +455,7 @@ export class AiVisibilityAiTrafficDashboardElement
                   ${r.userAgentClass}
                 </uui-tag>
               </uui-table-cell>
+              <uui-table-cell>${r.botName ?? "—"}</uui-table-cell>
               <uui-table-cell>${referrer}</uui-table-cell>
             </uui-table-row>
           `;

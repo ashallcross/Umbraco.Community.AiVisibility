@@ -1,14 +1,14 @@
 import { LitElement as P, nothing as u, html as l, css as I, property as F, state as g, customElement as O } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as M } from "@umbraco-cms/backoffice/element-api";
 import { UMB_AUTH_CONTEXT as H } from "@umbraco-cms/backoffice/auth";
-import { A as L, a as q } from "./authenticated-fetch-Dotc30dn.js";
-var N = Object.defineProperty, j = Object.getOwnPropertyDescriptor, D = (t) => {
+import { A as L, a as N } from "./authenticated-fetch-Dotc30dn.js";
+var q = Object.defineProperty, j = Object.getOwnPropertyDescriptor, D = (t) => {
   throw TypeError(t);
 }, h = (t, e, a, s) => {
   for (var n = s > 1 ? void 0 : s ? j(e, a) : e, o = t.length - 1, d; o >= 0; o--)
     (d = t[o]) && (n = (s ? d(e, a, n) : d(n)) || n);
-  return s && n && N(e, a, n), n;
-}, K = (t, e, a) => e.has(t) || D("Cannot " + a), B = (t, e, a) => e.has(t) ? D("Cannot add the same private member more than once") : e instanceof WeakSet ? e.add(t) : e.set(t, a), r = (t, e, a) => (K(t, e, "access private method"), a), i, x, p, _, C, f, m, A, T, y, b, k, S, U, E;
+  return s && n && q(e, a, n), n;
+}, B = (t, e, a) => e.has(t) || D("Cannot " + a), K = (t, e, a) => e.has(t) ? D("Cannot add the same private member more than once") : e instanceof WeakSet ? e.add(t) : e.set(t, a), r = (t, e, a) => (B(t, e, "access private method"), a), i, x, p, _, C, f, m, A, T, y, b, k, S, U, E;
 const G = "/umbraco/management/api/v1/aivisibility/analytics/requests", Q = "/umbraco/management/api/v1/aivisibility/analytics/classifications", V = "/umbraco/management/api/v1/aivisibility/analytics/summary", Y = "/umbraco/management/api/v1/aivisibility/analytics/retention", W = 50, Z = 7, X = 200;
 function R(t) {
   switch (t) {
@@ -33,7 +33,7 @@ function w(t) {
 }
 let c = class extends M(P) {
   constructor() {
-    super(...arguments), B(this, i), this._state = { kind: "loading" }, this._filter = r(this, i, x).call(this), this._retentionDays = null, this._lastClassifications = [], this._dateRangeError = null, this._inflight = null;
+    super(...arguments), K(this, i), this._state = { kind: "loading" }, this._filter = r(this, i, x).call(this), this._retentionDays = null, this._lastClassifications = [], this._dateRangeError = null, this._inflight = null;
   }
   connectedCallback() {
     super.connectedCallback(), r(this, i, C).call(this), r(this, i, f).call(this);
@@ -88,7 +88,7 @@ x = function() {
   };
 };
 p = async function(t, e) {
-  return q(() => this.getContext(H), t, { signal: e });
+  return N(() => this.getContext(H), t, { signal: e });
 };
 _ = function(t) {
   const e = w(this._filter.fromDate), a = w(this._filter.toDate), s = new URLSearchParams();
@@ -269,6 +269,7 @@ E = function() {
           <uui-table-head-cell>Content Key</uui-table-head-cell>
           <uui-table-head-cell>Culture</uui-table-head-cell>
           <uui-table-head-cell>UA Class</uui-table-head-cell>
+          <uui-table-head-cell>Bot</uui-table-head-cell>
           <uui-table-head-cell>Referrer</uui-table-head-cell>
         </uui-table-head>
         ${t.items.map((e) => {
@@ -284,6 +285,7 @@ E = function() {
                   ${e.userAgentClass}
                 </uui-tag>
               </uui-table-cell>
+              <uui-table-cell>${e.botName ?? "—"}</uui-table-cell>
               <uui-table-cell>${n}</uui-table-cell>
             </uui-table-row>
           `;

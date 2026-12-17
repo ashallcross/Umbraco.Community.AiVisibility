@@ -23,7 +23,7 @@ namespace Umbraco.Community.AiVisibility.Notifications;
 /// </para>
 /// <para>
 /// <b>PII discipline:</b> see
-/// <see cref="MarkdownPageRequestedNotification"/> remarks. The five fields
+/// <see cref="MarkdownPageRequestedNotification"/> remarks. The fields
 /// here are the same locked subset minus <c>ContentKey</c>.
 /// </para>
 /// </remarks>
@@ -33,12 +33,14 @@ public sealed class LlmsTxtRequestedNotification : INotification
         string hostname,
         string? culture,
         UserAgentClass userAgentClassification,
-        string? referrerHost)
+        string? referrerHost,
+        string? botName = null)
     {
         Hostname = hostname;
         Culture = culture;
         UserAgentClassification = userAgentClassification;
         ReferrerHost = referrerHost;
+        BotName = botName;
     }
 
     /// <summary>
@@ -62,4 +64,11 @@ public sealed class LlmsTxtRequestedNotification : INotification
     /// Host segment of the <c>Referer</c> header, or <c>null</c>.
     /// </summary>
     public string? ReferrerHost { get; }
+
+    /// <summary>
+    /// Name of the crawler or AI tool that made the request (e.g.
+    /// <c>GPTBot</c>), or <c>null</c> when it isn't a known one. Always a token
+    /// from the package's own lists, never the raw User-Agent string.
+    /// </summary>
+    public string? BotName { get; }
 }

@@ -35,7 +35,7 @@ namespace Umbraco.Community.AiVisibility.Persistence;
 /// <c>readonly</c> fields; thread-safe by immutability.
 /// </para>
 /// </remarks>
-public sealed class DefaultUserAgentClassifier : IUserAgentClassifier
+public sealed class DefaultUserAgentClassifier : IUserAgentClassifier, IBotNameProvider
 {
     /// <summary>
     /// Curated browser-tell substrings. Order is insignificant — match
@@ -118,21 +118,15 @@ public sealed class DefaultUserAgentClassifier : IUserAgentClassifier
         }
 
         // 1. AI tokens (longest first).
-        foreach (var projection in _aiTokensByLengthDesc)
+        if (FindAiToken(userAgent) is { } aiToken)
         {
-            if (userAgent.Contains(projection.Token, StringComparison.OrdinalIgnoreCase))
-            {
-                return projection.Class;
-            }
+            return aiToken.Class;
         }
 
         // 2. Curated non-AI crawlers.
-        foreach (var crawler in CrawlerSubstrings)
+        if (FindCrawler(userAgent) is not null)
         {
-            if (userAgent.Contains(crawler, StringComparison.OrdinalIgnoreCase))
-            {
-                return UserAgentClass.CrawlerOther;
-            }
+            return UserAgentClass.CrawlerOther;
         }
 
         // 3. Browser tells.
@@ -146,6 +140,30 @@ public sealed class DefaultUserAgentClassifier : IUserAgentClassifier
 
         return UserAgentClass.Unknown;
     }
+
+    /// <inheritdoc />
+    public string? IdentifyBot(string? userAgent)
+        => string.IsNullOrWhiteSpace(userAgent)
+            ? null
+            : FindAiToken(userAgent)?.Token ?? FindCrawler(userAgent);
+
+    private TokenProjection? FindAiToken(string userAgent)
+    {
+        foreach (var projection in _aiTokensByLengthDesc)
+        {
+            if (userAgent.Contains(projection.Token, StringComparison.OrdinalIgnoreCase))
+            {
+                return projection;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? FindCrawler(string userAgent)
+        => Array.Find(
+            CrawlerSubstrings,
+            crawler => userAgent.Contains(crawler, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Map Story 4.2's <see cref="BotCategory"/> + deprecation flag to a

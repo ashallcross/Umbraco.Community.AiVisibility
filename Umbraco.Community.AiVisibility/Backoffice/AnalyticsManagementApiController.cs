@@ -31,7 +31,7 @@ namespace Umbraco.Community.AiVisibility.Backoffice;
 /// <see cref="IAnalyticsReader"/>. Story 5.1 owns the write path
 /// (via the bounded-channel drainer); Story 5.2 owns the read pass-through.
 /// PII discipline (architect-A4 / project-context.md § Critical Don't-Miss
-/// line 224) is preserved by NEVER widening the projection beyond the seven
+/// line 224) is preserved by NEVER widening the projection beyond the
 /// entity columns.
 /// </para>
 /// <para>
@@ -146,7 +146,8 @@ public sealed class AnalyticsManagementApiController : ManagementApiControllerBa
                     e.ContentKey,
                     e.Culture,
                     e.UserAgentClass,
-                    e.ReferrerHost))
+                    e.ReferrerHost,
+                    e.BotName))
                 .ToList();
 
             // Cap at int.MaxValue — NPoco's Page<T>.TotalPages is long; with the
